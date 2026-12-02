@@ -900,9 +900,12 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
 <input type="file" id="quarterExcelFileInput" accept=".xlsx,.xls,.csv" multiple style="display:none">
 <input type="file" id="kaffalaFileInput" accept=".xlsx,.xls,.csv" style="display:none">
 <input type="file" id="projectTemplateFileInput" accept=".xlsx,.xls" style="display:none">
+<input type="file" id="jsonBackupFileInput" accept=".json" style="display:none">
 
 <!-- MORE MENU -->
 <div id="moreMenu" class="more-menu">
+    <button onclick="exportAllDataBackup(); closeMoreMenu();">📤 Базаны бөлүшүү (JSON)</button>
+    <button onclick="document.getElementById('jsonBackupFileInput').click(); closeMoreMenu();">📥 Базаны жүктөө (JSON)</button>
     <button onclick="openSettings()">⚙️ Настройка (Пароль / Тема)</button>
     <button onclick="renderCurrentView(); closeMoreMenu();">🔄 Жаңыртуу</button>
 </div>
@@ -948,6 +951,14 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
             <div style="display:flex;gap:10px;margin-top:10px">
                 <button type="button" class="settings-button" style="flex:1" onclick="setTheme('light')">☀️ Күндүзгү</button>
                 <button type="button" class="settings-button" style="flex:1;background:#334155" onclick="setTheme('dark')">🌙 Түнкү</button>
+            </div>
+        </div>
+        <div class="settings-item">
+            <h3>🔄 Базаны бөлүшүү / көчүрүү (Башка түзмөккө)</h3>
+            <div class="settings-muted">Маалыматтар ушул браузердин ичинде гана сакталат. Башкаларга жөнөтүү үчүн базаны JSON файл кылып көчүрүп алыңыз, алар «Базаны жүктөө» аркылуу ача алышат.</div>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                <button type="button" class="settings-button" style="margin-top:0;background:#2563eb" onclick="exportAllDataBackup()">📤 Базаны көчүрүү (JSON)</button>
+                <button type="button" class="settings-button" style="margin-top:0;background:#00a884" onclick="document.getElementById('jsonBackupFileInput').click()">📥 Базаны жүктөө (JSON)</button>
             </div>
         </div>
         <div class="settings-item">
@@ -1838,11 +1849,15 @@ function rebuildQuarterAggregates(data) {
     let totalAmount = 0;
     const names = [];
     const periods = [];
+    const seenFn = new Set();
     files.forEach(f => {
         if (f.fileName) names.push(f.fileName);
         if (f.period && !periods.includes(f.period)) periods.push(f.period);
         totalAmount += Number(f.totalAmount || 0);
         (f.records || []).forEach(rec => {
+            const fnKey = String(rec.file_number || '').trim();
+            if (!fnKey || seenFn.has(fnKey)) return;
+            seenFn.add(fnKey);
             combinedRecords.push({
                 ...rec,
                 _fileId: f.id,
@@ -2491,22 +2506,36 @@ document.getElementById('quarterExcelFileInput').addEventListener('change', asyn
         showToast(`⏳ ${curQ}-кварталга ${files.length} файл ачылууда...`);
         const existing = getQuarterData(curQ, curatorMode);
         if (!Array.isArray(existing.files)) existing.files = [];
+        const existingFns = new Set((existing.records || []).map(r => String(r.file_number || '').trim()).filter(Boolean));
         let addedCount = 0;
         let addedRecords = 0;
+        let skippedDuplicates = 0;
         for (const file of files) {
             const decBuf = await getDecryptedArrayBuffer(file);
             const wb = XLSX.read(decBuf, { type: 'array', cellDates: false, raw: false });
             const parsed = parseQuarterWorkbook(wb, file.name, curQ);
+            const uniqueRecords = [];
+            let uniqueSum = 0;
+            for (const rec of parsed.records) {
+                const fnKey = String(rec.file_number || '').trim();
+                if (!fnKey || existingFns.has(fnKey)) {
+                    skippedDuplicates++;
+                    continue;
+                }
+                existingFns.add(fnKey);
+                uniqueRecords.push(rec);
+                uniqueSum += Number(rec.amount || 0);
+            }
             existing.files.push({
                 id: 'qf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
                 fileName: parsed.fileName,
                 period: parsed.period,
                 uploadedAt: new Date().toLocaleString('ky-KG'),
-                totalAmount: parsed.totalAmount,
-                records: parsed.records
+                totalAmount: uniqueSum,
+                records: uniqueRecords
             });
             addedCount++;
-            addedRecords += parsed.records.length;
+            addedRecords += uniqueRecords.length;
             if (/\.xlsx$/i.test(file.name) && !getBinaryTemplateMeta(curatorMode)) {
                 await saveBinaryTemplateToIDB(curatorMode, takrirYear, file.name, decBuf);
             }
@@ -2515,7 +2544,8 @@ document.getElementById('quarterExcelFileInput').addEventListener('change', asyn
         saveQuarterData(curQ, existing, curatorMode);
         renderExcelQuartersSidebar();
         renderQuarterWorkspace();
-        showToast(`✅ ${curQ}-кварталга ${addedCount} файл кошулду (+${addedRecords} жазуу, жалпы ${existing.files.length} файл)`);
+        const dupMsg = skippedDuplicates > 0 ? ` (${skippedDuplicates} кайталанган файл № алынган жок)` : '';
+        showToast(`✅ ${curQ}-кварталга ${addedCount} файл кошулду (+${addedRecords} жазуу)${dupMsg}`);
     } catch (err) {
         showToast('❌ Ката: ' + (err.message || ''));
     }
@@ -2908,21 +2938,27 @@ function buildQuarterInfoMap(org = curatorMode) {
 function resolveProjectChildrenFromNumbers(numbersList, org = curatorMode) {
     const kafMap = buildKaffalaLookupMap(org);
     const qMap = buildQuarterInfoMap(org);
+    const seenInternal = new Set();
+    const out = [];
 
-    return numbersList.map(rawCode => {
+    numbersList.forEach(rawCode => {
         const code = String(rawCode || '').trim();
+        if (!code) return;
         const kafInfo = kafMap.get(code) || null;
         const resolvedFn = (kafInfo && kafInfo.file_number) ? kafInfo.file_number : code;
+        if (seenInternal.has(resolvedFn)) return;
+        seenInternal.add(resolvedFn);
         const qInfo = qMap.get(resolvedFn) || {};
-        return {
+        out.push({
             kaffala_no: kafInfo ? kafInfo.kaffala_no : '',
             internal_no: resolvedFn,
             child_name: kafInfo ? kafInfo.child_name : '',
             payment_account: qInfo.payment_account || '',
             name: qInfo.name || '',
             surname: qInfo.surname || ''
-        };
+        });
     });
+    return out;
 }
 
 function parseProjectEntriesWithOptionalAmounts(rawText, globalAmountRaw) {
@@ -3311,33 +3347,6 @@ async function encryptXlsxWithAgilePassword(plaintextArrayBuffer, passwordStr) {
         secretKey
     );
 
-    const xmlStr =
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<encryption xmlns="http://schemas.microsoft.com/office/2006/encryption" ' +
-        'xmlns:p="http://schemas.microsoft.com/office/2006/keyEncryptor/password">' +
-        `<keyData saltSize="16" blockSize="16" keyBits="256" hashSize="64" ` +
-        `cipherAlgorithm="AES" cipherChaining="ChainingModeCBC" hashAlgorithm="SHA512" ` +
-        `saltValue="${uint8ToBase64(saltData)}"/>` +
-        '<keyEncryptors>' +
-        '<keyEncryptor uri="http://schemas.microsoft.com/office/2006/keyEncryptor/password">' +
-        `<p:encryptedKey spinCount="${spinCount}" saltSize="16" blockSize="16" keyBits="256" hashSize="64" ` +
-        `cipherAlgorithm="AES" cipherChaining="ChainingModeCBC" hashAlgorithm="SHA512" ` +
-        `saltValue="${uint8ToBase64(saltKey)}" ` +
-        `encryptedVerifierHashInput="${uint8ToBase64(encVerifierInput)}" ` +
-        `encryptedVerifierHashValue="${uint8ToBase64(encVerifierValue)}" ` +
-        `encryptedKeyValue="${uint8ToBase64(encKeyValue)}"/>` +
-        '</keyEncryptor>' +
-        '</keyEncryptors>' +
-        '</encryption>';
-
-    const xmlBytes = new TextEncoder().encode(xmlStr);
-    const encInfo = new Uint8Array(8 + xmlBytes.length);
-    const eiView = new DataView(encInfo.buffer);
-    eiView.setUint16(0, 4, true);
-    eiView.setUint16(2, 4, true);
-    eiView.setUint32(4, 0x40, true);
-    encInfo.set(xmlBytes, 8);
-
     const origSize = plainBytes.length;
     const numSegs = Math.ceil(origSize / segmentSize);
     const encSegs = [];
@@ -3367,67 +3376,100 @@ async function encryptXlsxWithAgilePassword(plaintextArrayBuffer, passwordStr) {
         pOff += part.length;
     }
 
-    // OLE2 compound file with MiniStream for streams < 4096 bytes and dynamic multi-sector FAT
+    const hmacKey = crypto.getRandomValues(new Uint8Array(64));
+    const hmacKeyIv = new Uint8Array(await crypto.subtle.digest('SHA-512', concatUint8(saltData, new Uint8Array([0x5f, 0xb2, 0xad, 0x01, 0x0c, 0xb9, 0xe1, 0xf6])))).subarray(0, 16);
+    const encHmacKey = await aesCbcEncryptNoPad(secretKey, hmacKeyIv, hmacKey);
+    const cryptoHmacKey = await crypto.subtle.importKey('raw', hmacKey, { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
+    const hmacVal = new Uint8Array(await crypto.subtle.sign('HMAC', cryptoHmacKey, encPkg));
+    const hmacValIv = new Uint8Array(await crypto.subtle.digest('SHA-512', concatUint8(saltData, new Uint8Array([0xa0, 0x67, 0x7f, 0x02, 0xb2, 0x2c, 0x84, 0x33])))).subarray(0, 16);
+    const encHmacVal = await aesCbcEncryptNoPad(secretKey, hmacValIv, hmacVal);
+
+    const xmlStr =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<encryption xmlns="http://schemas.microsoft.com/office/2006/encryption" ' +
+        'xmlns:p="http://schemas.microsoft.com/office/2006/keyEncryptor/password">' +
+        `<keyData saltSize="16" blockSize="16" keyBits="256" hashSize="64" ` +
+        `cipherAlgorithm="AES" cipherChaining="ChainingModeCBC" hashAlgorithm="SHA512" ` +
+        `saltValue="${uint8ToBase64(saltData)}"/>` +
+        `<dataIntegrity encryptedHmacKey="${uint8ToBase64(encHmacKey)}" encryptedHmacValue="${uint8ToBase64(encHmacVal)}"/>` +
+        '<keyEncryptors>' +
+        '<keyEncryptor uri="http://schemas.microsoft.com/office/2006/keyEncryptor/password">' +
+        `<p:encryptedKey spinCount="${spinCount}" saltSize="16" blockSize="16" keyBits="256" hashSize="64" ` +
+        `cipherAlgorithm="AES" cipherChaining="ChainingModeCBC" hashAlgorithm="SHA512" ` +
+        `saltValue="${uint8ToBase64(saltKey)}" ` +
+        `encryptedVerifierHashInput="${uint8ToBase64(encVerifierInput)}" ` +
+        `encryptedVerifierHashValue="${uint8ToBase64(encVerifierValue)}" ` +
+        `encryptedKeyValue="${uint8ToBase64(encKeyValue)}" verifierHashSize="64"/>` +
+        '</keyEncryptor>' +
+        '</keyEncryptors>' +
+        '</encryption>';
+
+    const xmlBytes = new TextEncoder().encode(xmlStr);
+    const encInfo = new Uint8Array(8 + xmlBytes.length);
+    const eiView = new DataView(encInfo.buffer);
+    eiView.setUint16(0, 4, true);
+    eiView.setUint16(2, 4, true);
+    eiView.setUint32(4, 0x40, true);
+    encInfo.set(xmlBytes, 8);
+
     const secSize = 512;
     const miniSecSize = 64;
     const ENDOFCHAIN = 0xFFFFFFFE;
     const FREESECT = 0xFFFFFFFF;
     const FATSECT = 0xFFFFFFFD;
 
-    const useMiniForEncInfo = encInfo.length < 4096;
-    const encInfoMiniSecs = useMiniForEncInfo ? Math.ceil(encInfo.length / miniSecSize) : 0;
-    const miniStreamSize = encInfoMiniSecs * miniSecSize;
-    const miniStreamSecs = useMiniForEncInfo ? Math.ceil(miniStreamSize / secSize) : 0;
-    const miniFatSecs = useMiniForEncInfo ? 1 : 0;
+    const encInfoMini = encInfo.length < 4096;
+    const encPkgMini = encPkg.length < 4096;
 
-    const encInfoRegSecs = useMiniForEncInfo ? 0 : Math.ceil(encInfo.length / secSize);
-    const encPkgSecs = Math.ceil(Math.max(4096, encPkg.length) / secSize);
+    const miniChunks = [];
+    let miniCursor = 0;
+    const miniFatEntries = [];
+
+    function allocMini(bytes) {
+        const start = miniCursor;
+        const cnt = Math.ceil(bytes.length / miniSecSize);
+        for (let i = 0; i < cnt; i++) {
+            miniFatEntries.push((i + 1 < cnt) ? (miniCursor + 1) : ENDOFCHAIN);
+            miniCursor++;
+        }
+        const padded = new Uint8Array(cnt * miniSecSize);
+        padded.set(bytes, 0);
+        miniChunks.push(padded);
+        return start;
+    }
+
+    const encInfoMiniStart = encInfoMini ? allocMini(encInfo) : 0;
+    const encPkgMiniStart = encPkgMini ? allocMini(encPkg) : 0;
+
+    const miniStreamSize = miniCursor * miniSecSize;
+    const miniStreamSecs = miniStreamSize > 0 ? Math.ceil(miniStreamSize / secSize) : 0;
+    const miniFatSecs = miniFatEntries.length > 0 ? Math.ceil(miniFatEntries.length / 128) : 0;
+    const encInfoRegSecs = encInfoMini ? 0 : Math.ceil(encInfo.length / secSize);
+    const encPkgRegSecs = encPkgMini ? 0 : Math.ceil(encPkg.length / secSize);
 
     const dirSecIdx = 0;
     let cursor = 1;
-    const miniFatStart = useMiniForEncInfo ? cursor : ENDOFCHAIN;
+    const miniFatStart = miniFatSecs > 0 ? cursor : ENDOFCHAIN;
     cursor += miniFatSecs;
-    const miniStreamStart = useMiniForEncInfo ? cursor : ENDOFCHAIN;
+    const miniStreamStart = miniStreamSecs > 0 ? cursor : ENDOFCHAIN;
     cursor += miniStreamSecs;
-    const encInfoRegStart = useMiniForEncInfo ? 0 : cursor;
+    const encInfoRegStart = encInfoMini ? encInfoMiniStart : cursor;
     cursor += encInfoRegSecs;
-    const encPkgStart = cursor;
-    cursor += encPkgSecs;
+    const encPkgRegStart = encPkgMini ? encPkgMiniStart : cursor;
+    cursor += encPkgRegSecs;
 
     let numFatSecs = 1;
-    while (Math.ceil((cursor + numFatSecs) / 128) > numFatSecs) {
-        numFatSecs++;
-    }
+    while (Math.ceil((cursor + numFatSecs) / 128) > numFatSecs) numFatSecs++;
     const fatStart = cursor;
     const totalSecs = cursor + numFatSecs;
 
     const fat = new Array(numFatSecs * 128).fill(FREESECT);
     fat[dirSecIdx] = ENDOFCHAIN;
-    if (useMiniForEncInfo) {
-        for (let i = 0; i < miniFatSecs; i++) {
-            fat[miniFatStart + i] = (i + 1 < miniFatSecs) ? (miniFatStart + i + 1) : ENDOFCHAIN;
-        }
-        for (let i = 0; i < miniStreamSecs; i++) {
-            fat[miniStreamStart + i] = (i + 1 < miniStreamSecs) ? (miniStreamStart + i + 1) : ENDOFCHAIN;
-        }
-    } else {
-        for (let i = 0; i < encInfoRegSecs; i++) {
-            fat[encInfoRegStart + i] = (i + 1 < encInfoRegSecs) ? (encInfoRegStart + i + 1) : ENDOFCHAIN;
-        }
-    }
-    for (let i = 0; i < encPkgSecs; i++) {
-        fat[encPkgStart + i] = (i + 1 < encPkgSecs) ? (encPkgStart + i + 1) : ENDOFCHAIN;
-    }
-    for (let i = 0; i < numFatSecs; i++) {
-        fat[fatStart + i] = FATSECT;
-    }
-
-    const miniFat = new Array(128).fill(FREESECT);
-    if (useMiniForEncInfo) {
-        for (let i = 0; i < encInfoMiniSecs; i++) {
-            miniFat[i] = (i + 1 < encInfoMiniSecs) ? (i + 1) : ENDOFCHAIN;
-        }
-    }
+    for (let i = 0; i < miniFatSecs; i++) fat[miniFatStart + i] = (i + 1 < miniFatSecs) ? (miniFatStart + i + 1) : ENDOFCHAIN;
+    for (let i = 0; i < miniStreamSecs; i++) fat[miniStreamStart + i] = (i + 1 < miniStreamSecs) ? (miniStreamStart + i + 1) : ENDOFCHAIN;
+    for (let i = 0; i < encInfoRegSecs; i++) fat[encInfoRegStart + i] = (i + 1 < encInfoRegSecs) ? (encInfoRegStart + i + 1) : ENDOFCHAIN;
+    for (let i = 0; i < encPkgRegSecs; i++) fat[encPkgRegStart + i] = (i + 1 < encPkgRegSecs) ? (encPkgRegStart + i + 1) : ENDOFCHAIN;
+    for (let i = 0; i < numFatSecs; i++) fat[fatStart + i] = FATSECT;
 
     function makeDirEntry(name, etype, startSec, size, sidLeft, sidRight, sidChild) {
         const utf16 = passwordToUtf16LeBytes(name + String.fromCharCode(0));
@@ -3449,7 +3491,7 @@ async function encryptXlsxWithAgilePassword(plaintextArrayBuffer, passwordStr) {
     const dirSec = new Uint8Array(512);
     dirSec.set(makeDirEntry('Root Entry', 5, miniStreamStart, miniStreamSize, FREESECT, FREESECT, 2), 0);
     dirSec.set(makeDirEntry('EncryptionInfo', 2, encInfoRegStart, encInfo.length, FREESECT, FREESECT, FREESECT), 128);
-    dirSec.set(makeDirEntry('EncryptedPackage', 2, encPkgStart, encPkg.length, 1, FREESECT, FREESECT), 256);
+    dirSec.set(makeDirEntry('EncryptedPackage', 2, encPkgRegStart, encPkg.length, 1, FREESECT, FREESECT), 256);
 
     const hdr = new Uint8Array(512);
     hdr.set([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1], 0);
@@ -3472,16 +3514,17 @@ async function encryptXlsxWithAgilePassword(plaintextArrayBuffer, passwordStr) {
     const out = new Uint8Array(512 + totalSecs * 512);
     out.set(hdr, 0);
     out.set(dirSec, 512 * (1 + dirSecIdx));
-    if (useMiniForEncInfo) {
-        const mfBuf = new Uint8Array(512);
+    if (miniFatSecs > 0) {
+        const mfBuf = new Uint8Array(miniFatSecs * 512);
+        mfBuf.fill(0xFF);
         const mfView = new DataView(mfBuf.buffer);
-        for (let i = 0; i < 128; i++) mfView.setUint32(i * 4, miniFat[i] >>> 0, true);
+        for (let i = 0; i < miniFatEntries.length; i++) mfView.setUint32(i * 4, miniFatEntries[i] >>> 0, true);
         out.set(mfBuf, 512 * (1 + miniFatStart));
-        out.set(encInfo, 512 * (1 + miniStreamStart));
-    } else {
-        out.set(encInfo, 512 * (1 + encInfoRegStart));
+        let mPos = 512 * (1 + miniStreamStart);
+        for (const mc of miniChunks) { out.set(mc, mPos); mPos += mc.length; }
     }
-    out.set(encPkg, 512 * (1 + encPkgStart));
+    if (!encInfoMini) out.set(encInfo, 512 * (1 + encInfoRegStart));
+    if (!encPkgMini) out.set(encPkg, 512 * (1 + encPkgRegStart));
     for (let i = 0; i < numFatSecs; i++) {
         const fBuf = new Uint8Array(512);
         const fView = new DataView(fBuf.buffer);
@@ -3601,10 +3644,10 @@ function buildOrgOplataList(org, filterNumbers = null) {
 
     let targetNumbers = [];
     if (filterNumbers && filterNumbers.length > 0) {
-        targetNumbers = filterNumbers.map(code => {
+        targetNumbers = Array.from(new Set(filterNumbers.map(code => {
             const kInfo = kafMap.get(code);
             return (kInfo && kInfo.file_number) ? kInfo.file_number : code;
-        });
+        })));
     } else {
         targetNumbers = Array.from(allQuarterFileNumbers).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     }
@@ -3770,6 +3813,63 @@ function exportOplataExcel() {
     XLSX.utils.book_append_sheet(wb, ws, 'Оплата');
     XLSX.writeFile(wb, `oplata_${org}_${takrirYear}.xlsx`);
 }
+
+async 
+function exportAllDataBackup() {
+    try {
+        const payload = {
+            app: 'takrir_backup_v1',
+            exportedAt: new Date().toISOString(),
+            localStorageData: {}
+        };
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('takrir_')) {
+                payload.localStorageData[k] = localStorage.getItem(k);
+            }
+        }
+        const jsonStr = JSON.stringify(payload);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `takrir_baza_${curatorMode}_${takrirYear}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 20000);
+        showToast('✅ База JSON файл болуп көчүрүлдү! Эми аны башкаларга жөнөтө аласыз.');
+    } catch (e) {
+        showToast('❌ Базаны көчүрүүдө ката кетти.');
+    }
+}
+
+document.getElementById('jsonBackupFileInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || !parsed.localStorageData || typeof parsed.localStorageData !== 'object') {
+            throw new Error('Туура эмес JSON база файлы.');
+        }
+        const ok = await showInPageConfirm(`«${file.name}» базасын жүктөсөңүз учурдагы маалыматтар жаңыланат. Улантасызбы?`, '📥 Базаны жүктөө');
+        if (!ok) { e.target.value = ''; return; }
+        Object.keys(parsed.localStorageData).forEach(k => {
+            if (k.startsWith('takrir_')) {
+                localStorage.setItem(k, parsed.localStorageData[k]);
+            }
+        });
+        activeProjectId = null;
+        selectedProjectIds.clear();
+        updateTabCounters();
+        renderCurrentView();
+        showToast('✅ База ийгиликтүү жүктөлдү!');
+    } catch (err) {
+        showToast('❌ Ката: ' + (err.message || 'JSON окулган жок'));
+    }
+    e.target.value = '';
+});
 
 async function clearCurrentOrgDatabases() {
     if (!(await showInPageConfirm(`${getOrgLabel(curatorMode)} базасын тазалайсызбы?`))) return;
