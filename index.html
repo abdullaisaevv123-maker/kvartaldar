@@ -2266,7 +2266,27 @@ function updateTabCounters() {
     if (oCnt) oCnt.textContent = uniquePaid.size;
 
     const plusDock = document.getElementById('sidebarPlusDock');
-    if (plusDock) plusDock.style.display = (fileFilter === 'project') ? 'flex' : 'none';
+    const plusHint = plusDock ? plusDock.querySelector('.plus-hint') : null;
+    const plusBtn = document.getElementById('floatingPlus');
+    if (plusDock) {
+        if (fileFilter === 'project') {
+            plusDock.style.display = 'flex';
+            if (plusHint) plusHint.textContent = 'Жаңы проект кошуу (Проект №)';
+            if (plusBtn) {
+                plusBtn.title = 'Жаңы проект кошуу';
+                plusBtn.onclick = openNewProjectModal;
+            }
+        } else if (fileFilter === 'kaffala') {
+            plusDock.style.display = 'flex';
+            if (plusHint) plusHint.textContent = 'Арабча Excel жүктөө';
+            if (plusBtn) {
+                plusBtn.title = 'Арабча Excel жүктөө';
+                plusBtn.onclick = () => document.getElementById('kaffalaFileInput')?.click();
+            }
+        } else {
+            plusDock.style.display = 'none';
+        }
+    }
 }
 
 function handleSidebarSearch() {
