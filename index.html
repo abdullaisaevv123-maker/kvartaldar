@@ -990,6 +990,114 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
 <div id="toast" class="toast"></div>
 
 <script>
+const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDALOm1tT1iy-6o6KLkzs3pVug9O4bjopA",
+    authDomain: "oplata-3b1a9.firebaseapp.com",
+    projectId: "oplata-3b1a9",
+    storageBucket: "oplata-3b1a9.firebasestorage.app",
+    messagingSenderId: "612423452614",
+    appId: "1:612423452614:web:5c6625cbb67ef0b33d14c7",
+    measurementId: "G-59X72VENGN"
+};
+const DEFAULT_CLOUD_DB_URL = 'https://oplata-3b1a9-default-rtdb.firebaseio.com';
+const FIRESTORE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/takrir/store?key=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`;
+
+window.__takrirKV = {};
+const takrirStore = {
+    _dbPromise: null,
+    _openDB() {
+        if (this._dbPromise) return this._dbPromise;
+        this._dbPromise = new Promise((resolve) => {
+            if (!window.indexedDB) { resolve(null); return; }
+            try {
+                const req = indexedDB.open('TakrirAppData_v1', 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('kv')) {
+                        db.createObjectStore('kv', { keyPath: 'k' });
+                    }
+                };
+                req.onsuccess = (e) => resolve(e.target.result);
+                req.onerror = () => resolve(null);
+            } catch (e) { resolve(null); }
+        });
+        return this._dbPromise;
+    },
+    async initFromIDB() {
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith('takrir_')) {
+                    window.__takrirKV[k] = localStorage.getItem(k);
+                }
+            }
+        } catch (e) {}
+        const db = await this._openDB();
+        if (!db) return;
+        await new Promise((resolve) => {
+            try {
+                const tx = db.transaction('kv', 'readonly');
+                const req = tx.objectStore('kv').getAll();
+                req.onsuccess = () => {
+                    const rows = req.result || [];
+                    rows.forEach(item => {
+                        if (item && item.k) window.__takrirKV[item.k] = item.v;
+                    });
+                    resolve();
+                };
+                req.onerror = () => resolve();
+            } catch (e) { resolve(); }
+        });
+    },
+    get(key) {
+        if (Object.prototype.hasOwnProperty.call(window.__takrirKV, key)) {
+            return window.__takrirKV[key];
+        }
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+    },
+    set(key, val) {
+        const str = String(val ?? '');
+        window.__takrirKV[key] = str;
+        this._openDB().then(db => {
+            if (!db) return;
+            try {
+                const tx = db.transaction('kv', 'readwrite');
+                tx.objectStore('kv').put({ k: key, v: str });
+            } catch (e) {}
+        });
+        try {
+            if (str.length < 150000) {
+                localStorage.setItem(key, str);
+            } else {
+                localStorage.removeItem(key);
+            }
+        } catch (e) {
+            try { localStorage.removeItem(key); } catch (_) {}
+        }
+    },
+    remove(key) {
+        delete window.__takrirKV[key];
+        this._openDB().then(db => {
+            if (!db) return;
+            try {
+                const tx = db.transaction('kv', 'readwrite');
+                tx.objectStore('kv').delete(key);
+            } catch (e) {}
+        });
+        try { localStorage.removeItem(key); } catch (e) {}
+    },
+    keys() {
+        const set = new Set(Object.keys(window.__takrirKV));
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith('takrir_')) set.add(k);
+            }
+        } catch (e) {}
+        return Array.from(set);
+    }
+};
+
 let takrirYear = Number(localStorage.getItem('takrir_year') || 2026);
 let curatorMode = localStorage.getItem('takrir_curator_mode_v3') || 'assafa';
 if (!['assafa', 'beitzakat'].includes(curatorMode)) curatorMode = 'assafa';
@@ -1865,7 +1973,7 @@ function rebuildQuarterAggregates(data) {
 
 function getQuarterData(q, org = curatorMode) {
     try {
-        const raw = JSON.parse(localStorage.getItem(quarterStorageKey(q, org)) || 'null');
+        const raw = JSON.parse(takrirStore.get(quarterStorageKey(q, org)) || 'null');
         if (raw && (Array.isArray(raw.files) || Array.isArray(raw.records))) {
             if (!Array.isArray(raw.files)) {
                 raw.files = (raw.records && raw.records.length)
@@ -1885,30 +1993,31 @@ function getQuarterData(q, org = curatorMode) {
     return { quarter: q, fileName: '', period: '', totalAmount: 0, records: [], files: [], rawRows: [], headers: [] };
 }
 function saveQuarterData(q, data, org = curatorMode) {
-    localStorage.setItem(quarterStorageKey(q, org), JSON.stringify(data));
+    const compact = { quarter: q, files: Array.isArray(data.files) ? data.files : [] };
+    takrirStore.set(quarterStorageKey(q, org), JSON.stringify(compact));
     updateTabCounters();
     scheduleCloudAutoPush();
 }
 function getSavedProjects(org = curatorMode) {
     try {
-        const arr = JSON.parse(localStorage.getItem(projectsStorageKey(org)) || '[]');
+        const arr = JSON.parse(takrirStore.get(projectsStorageKey(org)) || '[]');
         return Array.isArray(arr) ? arr : [];
     } catch (e) { return []; }
 }
 function saveSavedProjects(arr, org = curatorMode) {
-    localStorage.setItem(projectsStorageKey(org), JSON.stringify(arr || []));
+    takrirStore.set(projectsStorageKey(org), JSON.stringify(arr || []));
     updateTabCounters();
     scheduleCloudAutoPush();
 }
 function getKaffalaData(org = curatorMode) {
     try {
-        const raw = JSON.parse(localStorage.getItem(kaffalaStorageKey(org)) || 'null');
+        const raw = JSON.parse(takrirStore.get(kaffalaStorageKey(org)) || 'null');
         if (raw && Array.isArray(raw.records)) return raw;
     } catch (e) {}
     return { fileName: '', updatedAt: '', records: [] };
 }
 function saveKaffalaData(data, org = curatorMode) {
-    localStorage.setItem(kaffalaStorageKey(org), JSON.stringify(data));
+    takrirStore.set(kaffalaStorageKey(org), JSON.stringify(data));
     updateTabCounters();
     scheduleCloudAutoPush();
 }
@@ -2556,7 +2665,7 @@ async function deleteQuarterSingleFile(q, fileId) {
     if (!(await showInPageConfirm(`«${target.fileName}» файлын ${q}-кварталдан өчүрөсүзбү?`))) return;
     qd.files = qd.files.filter(f => f.id !== fileId);
     if (qd.files.length === 0) {
-        localStorage.removeItem(quarterStorageKey(q, curatorMode));
+        takrirStore.remove(quarterStorageKey(q, curatorMode));
     } else {
         rebuildQuarterAggregates(qd);
         saveQuarterData(q, qd, curatorMode);
@@ -2590,7 +2699,7 @@ async function deleteQuarterData(q) {
         return;
     }
     if (!(await showInPageConfirm(`${q}-кварталдагы бардык файлдарды өчүрөсүзбү?`))) return;
-    localStorage.removeItem(quarterStorageKey(q, curatorMode));
+    takrirStore.remove(quarterStorageKey(q, curatorMode));
     activeQuarterFileId = 'all';
     updateTabCounters();
     renderExcelQuartersSidebar();
@@ -2868,7 +2977,7 @@ async function sendKaffalaResultsToProject() {
 
 async function deleteKaffalaData() {
     if (!(await showInPageConfirm(`${getOrgLabel(curatorMode)} — رقم الكفالة базасын өчүрөсүзбү?`))) return;
-    localStorage.removeItem(kaffalaStorageKey(curatorMode));
+    takrirStore.remove(kaffalaStorageKey(curatorMode));
     window.__kaffalaMultiResultRows = [];
     updateTabCounters();
     renderKaffalaSidebar();
@@ -3809,17 +3918,6 @@ function exportOplataExcel() {
 
 async 
 
-const FIREBASE_CONFIG = {
-    apiKey: "AIzaSyDALOm1tT1iy-6o6KLkzs3pVug9O4bjopA",
-    authDomain: "oplata-3b1a9.firebaseapp.com",
-    projectId: "oplata-3b1a9",
-    storageBucket: "oplata-3b1a9.firebasestorage.app",
-    messagingSenderId: "612423452614",
-    appId: "1:612423452614:web:5c6625cbb67ef0b33d14c7",
-    measurementId: "G-59X72VENGN"
-};
-const DEFAULT_CLOUD_DB_URL = 'https://oplata-3b1a9-default-rtdb.firebaseio.com';
-const FIRESTORE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/takrir/store?key=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`;
 
 function getCloudDbUrl() {
     try {
@@ -3837,12 +3935,12 @@ function getCloudDbUrl() {
 
 function buildTakrirSnapshotPayload() {
     const data = {};
-    for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
+    takrirStore.keys().forEach(k => {
         if (k && k.startsWith('takrir_') && k !== 'takrir_gh_token') {
-            data[k] = localStorage.getItem(k);
+            const val = takrirStore.get(k);
+            if (val !== null && val !== undefined) data[k] = val;
         }
-    }
+    });
     return {
         app: 'takrir_cloud_v1',
         updatedAt: new Date().toISOString(),
@@ -3855,7 +3953,7 @@ function applyTakrirSnapshotPayload(parsed) {
     let changed = false;
     Object.keys(parsed.localStorageData).forEach(k => {
         if (k.startsWith('takrir_') && k !== 'takrir_gh_token' && k !== 'takrir_cloud_db_url') {
-            localStorage.setItem(k, parsed.localStorageData[k]);
+            takrirStore.set(k, parsed.localStorageData[k]);
             changed = true;
         }
     });
@@ -3871,7 +3969,7 @@ function scheduleCloudAutoPush() {
     const dbUrl = getCloudDbUrl();
     if (!dbUrl) return;
     clearTimeout(__cloudPushTimer);
-    __cloudPushTimer = setTimeout(() => { pushAllDataToCloud(false); }, 800);
+    __cloudPushTimer = setTimeout(() => { pushAllDataToCloud(true); }, 600);
 }
 
 async function pushAllDataToCloud(showFeedback = false) {
@@ -3885,8 +3983,11 @@ async function pushAllDataToCloud(showFeedback = false) {
                 body: JSON.stringify(payload)
             });
             if (res.ok) {
-                if (showFeedback) showToast('✅ Булутка сакталды!');
+                if (showFeedback) showToast('☁️ Firebase базасына сакталды!');
                 return true;
+            }
+            if (res.status === 401 || res.status === 403) {
+                if (showFeedback) showToast('⚠️ Firebase Rules жабык! Console -> Rules ичин true кылып Publish басыңыз.');
             }
         } catch (e) {}
     }
@@ -4013,9 +4114,9 @@ document.getElementById('jsonBackupFileInput')?.addEventListener('change', async
 
 async function clearCurrentOrgDatabases() {
     if (!(await showInPageConfirm(`${getOrgLabel(curatorMode)} базасын тазалайсызбы?`))) return;
-    for (let q = 1; q <= 4; q++) localStorage.removeItem(quarterStorageKey(q, curatorMode));
-    localStorage.removeItem(projectsStorageKey(curatorMode));
-    localStorage.removeItem(kaffalaStorageKey(curatorMode));
+    for (let q = 1; q <= 4; q++) takrirStore.remove(quarterStorageKey(q, curatorMode));
+    takrirStore.remove(projectsStorageKey(curatorMode));
+    takrirStore.remove(kaffalaStorageKey(curatorMode));
     localStorage.removeItem(`takrir_tpl_meta_${curatorMode}_${takrirYear}`);
     activeProjectId = null;
     selectedProjectIds.clear();
@@ -4036,7 +4137,8 @@ document.addEventListener("click", e => {
     if (ym && ym.style.display === "block" && !e.target.closest(".year-menu") && !e.target.closest(".profile-year")) ym.style.display = "none";
 });
 
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", async function() {
+    await takrirStore.initFromIDB();
     restoreTheme();
     const avatar = document.getElementById('userAvatar');
     if (avatar) avatar.src = createAvatar('Т');
