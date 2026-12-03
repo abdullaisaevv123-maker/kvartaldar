@@ -904,8 +904,6 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
 
 <!-- MORE MENU -->
 <div id="moreMenu" class="more-menu">
-    <button onclick="exportAllDataBackup(); closeMoreMenu();">📤 Базаны бөлүшүү (JSON)</button>
-    <button onclick="document.getElementById('jsonBackupFileInput').click(); closeMoreMenu();">📥 Базаны жүктөө (JSON)</button>
     <button onclick="openSettings()">⚙️ Настройка (Пароль / Тема)</button>
     <button onclick="renderCurrentView(); closeMoreMenu();">🔄 Жаңыртуу</button>
 </div>
@@ -951,14 +949,6 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
             <div style="display:flex;gap:10px;margin-top:10px">
                 <button type="button" class="settings-button" style="flex:1" onclick="setTheme('light')">☀️ Күндүзгү</button>
                 <button type="button" class="settings-button" style="flex:1;background:#334155" onclick="setTheme('dark')">🌙 Түнкү</button>
-            </div>
-        </div>
-        <div class="settings-item">
-            <h3>🔄 Базаны бөлүшүү / көчүрүү (Башка түзмөккө)</h3>
-            <div class="settings-muted">Маалыматтар ушул браузердин ичинде гана сакталат. Башкаларга жөнөтүү үчүн базаны JSON файл кылып көчүрүп алыңыз, алар «Базаны жүктөө» аркылуу ача алышат.</div>
-            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-                <button type="button" class="settings-button" style="margin-top:0;background:#2563eb" onclick="exportAllDataBackup()">📤 Базаны көчүрүү (JSON)</button>
-                <button type="button" class="settings-button" style="margin-top:0;background:#00a884" onclick="document.getElementById('jsonBackupFileInput').click()">📥 Базаны жүктөө (JSON)</button>
             </div>
         </div>
         <div class="settings-item">
@@ -1897,6 +1887,7 @@ function getQuarterData(q, org = curatorMode) {
 function saveQuarterData(q, data, org = curatorMode) {
     localStorage.setItem(quarterStorageKey(q, org), JSON.stringify(data));
     updateTabCounters();
+    scheduleCloudAutoPush();
 }
 function getSavedProjects(org = curatorMode) {
     try {
@@ -1907,6 +1898,7 @@ function getSavedProjects(org = curatorMode) {
 function saveSavedProjects(arr, org = curatorMode) {
     localStorage.setItem(projectsStorageKey(org), JSON.stringify(arr || []));
     updateTabCounters();
+    scheduleCloudAutoPush();
 }
 function getKaffalaData(org = curatorMode) {
     try {
@@ -1918,6 +1910,7 @@ function getKaffalaData(org = curatorMode) {
 function saveKaffalaData(data, org = curatorMode) {
     localStorage.setItem(kaffalaStorageKey(org), JSON.stringify(data));
     updateTabCounters();
+    scheduleCloudAutoPush();
 }
 function buildKaffalaLookupMap(org = curatorMode) {
     const kd = getKaffalaData(org);
@@ -3815,6 +3808,153 @@ function exportOplataExcel() {
 }
 
 async 
+
+const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDALOm1tT1iy-6o6KLkzs3pVug9O4bjopA",
+    authDomain: "oplata-3b1a9.firebaseapp.com",
+    projectId: "oplata-3b1a9",
+    storageBucket: "oplata-3b1a9.firebasestorage.app",
+    messagingSenderId: "612423452614",
+    appId: "1:612423452614:web:5c6625cbb67ef0b33d14c7",
+    measurementId: "G-59X72VENGN"
+};
+const DEFAULT_CLOUD_DB_URL = 'https://oplata-3b1a9-default-rtdb.firebaseio.com';
+const FIRESTORE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/takrir/store?key=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`;
+
+function getCloudDbUrl() {
+    try {
+        const params = new URLSearchParams(window.location.search || '');
+        const fromUrl = (params.get('db') || '').trim().replace(/\/+$/, '');
+        if (fromUrl && /^https:\/\//i.test(fromUrl)) {
+            localStorage.setItem('takrir_cloud_db_url', fromUrl);
+            return fromUrl;
+        }
+        return (localStorage.getItem('takrir_cloud_db_url') || DEFAULT_CLOUD_DB_URL || '').trim().replace(/\/+$/, '');
+    } catch (e) {
+        return DEFAULT_CLOUD_DB_URL || '';
+    }
+}
+
+function buildTakrirSnapshotPayload() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('takrir_') && k !== 'takrir_gh_token') {
+            data[k] = localStorage.getItem(k);
+        }
+    }
+    return {
+        app: 'takrir_cloud_v1',
+        updatedAt: new Date().toISOString(),
+        localStorageData: data
+    };
+}
+
+function applyTakrirSnapshotPayload(parsed) {
+    if (!parsed || !parsed.localStorageData || typeof parsed.localStorageData !== 'object') return false;
+    let changed = false;
+    Object.keys(parsed.localStorageData).forEach(k => {
+        if (k.startsWith('takrir_') && k !== 'takrir_gh_token' && k !== 'takrir_cloud_db_url') {
+            localStorage.setItem(k, parsed.localStorageData[k]);
+            changed = true;
+        }
+    });
+    if (changed) {
+        updateTabCounters();
+        renderCurrentView();
+    }
+    return changed;
+}
+
+let __cloudPushTimer = null;
+function scheduleCloudAutoPush() {
+    const dbUrl = getCloudDbUrl();
+    if (!dbUrl) return;
+    clearTimeout(__cloudPushTimer);
+    __cloudPushTimer = setTimeout(() => { pushAllDataToCloud(false); }, 800);
+}
+
+async function pushAllDataToCloud(showFeedback = false) {
+    const payload = buildTakrirSnapshotPayload();
+    const dbUrl = getCloudDbUrl();
+    if (dbUrl) {
+        try {
+            const res = await fetch(`${dbUrl}/takrir_store.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                if (showFeedback) showToast('✅ Булутка сакталды!');
+                return true;
+            }
+        } catch (e) {}
+    }
+    try {
+        const fsRes = await fetch(FIRESTORE_DOC_URL, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                fields: {
+                    payload: { stringValue: JSON.stringify(payload) },
+                    updatedAt: { stringValue: payload.updatedAt }
+                }
+            })
+        });
+        if (fsRes.ok) {
+            if (showFeedback) showToast('✅ Булутка сакталды!');
+            return true;
+        }
+    } catch (e) {}
+    if (showFeedback) showToast('⚠️ Булутка сактоодо ката кетти.');
+    return false;
+}
+
+async function pullAllDataFromCloud(showFeedback = false) {
+    const dbUrl = getCloudDbUrl();
+    if (dbUrl) {
+        try {
+            const res = await fetch(`${dbUrl}/takrir_store.json?t=${Date.now()}`);
+            if (res.ok) {
+                const parsed = await res.json();
+                if (parsed && parsed.localStorageData) {
+                    applyTakrirSnapshotPayload(parsed);
+                    if (showFeedback) showToast('✅ Маалыматтар жаңыртылды!');
+                    return true;
+                }
+            }
+        } catch (e) {}
+    }
+    try {
+        const fsRes = await fetch(`${FIRESTORE_DOC_URL}&t=${Date.now()}`);
+        if (fsRes.ok) {
+            const doc = await fsRes.json();
+            const rawStr = doc?.fields?.payload?.stringValue;
+            if (rawStr) {
+                const parsed = JSON.parse(rawStr);
+                if (parsed && parsed.localStorageData) {
+                    applyTakrirSnapshotPayload(parsed);
+                    if (showFeedback) showToast('✅ Маалыматтар жаңыртылды!');
+                    return true;
+                }
+            }
+        }
+    } catch (e) {}
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        try {
+            const res = await fetch(`./takrir_data.json?t=${Date.now()}`);
+            if (res.ok) {
+                const parsed = await res.json();
+                if (parsed && parsed.localStorageData) {
+                    applyTakrirSnapshotPayload(parsed);
+                    return true;
+                }
+            }
+        } catch (e) {}
+    }
+    return false;
+}
+
 function exportAllDataBackup() {
     try {
         const payload = {
@@ -3909,6 +4049,7 @@ document.addEventListener("DOMContentLoaded", function() {
     }
     setCuratorMode(curatorMode);
     setFileFilter(fileFilter);
+    pullAllDataFromCloud(false);
 });
 </script>
 </body>
