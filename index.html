@@ -798,12 +798,107 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
     .mobile-back{display:none!important;}
 }
 .mobile-back{display:none!important;}
+
+#loginScreenOverlay{
+    position:fixed;
+    inset:0;
+    z-index:20000;
+    background:#f3efe6;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+.login-card{
+    width:min(400px,100%);
+    background:#ffffff;
+    border-radius:18px;
+    padding:32px 28px;
+    box-shadow:0 12px 36px rgba(0,0,0,0.08);
+    color:#111b21;
+}
+.login-card h1{
+    margin:0 0 4px;
+    font-size:26px;
+    font-weight:800;
+    color:#111b21;
+}
+.login-card .login-sub{
+    margin:0 0 22px;
+    font-size:14px;
+    color:#667781;
+}
+.login-field{
+    margin-bottom:15px;
+}
+.login-field label{
+    display:block;
+    font-size:13px;
+    font-weight:600;
+    color:#374151;
+    margin-bottom:6px;
+}
+.login-field input{
+    width:100%;
+    padding:12px 14px;
+    border:1.5px solid #e2e8f0;
+    border-radius:10px;
+    background:#eef4fb;
+    color:#111b21;
+    font-size:14px;
+    outline:none;
+}
+.login-field input:focus{
+    border-color:#00796b;
+    background:#ffffff;
+}
+.login-submit-btn{
+    width:100%;
+    margin-top:6px;
+    padding:13px;
+    border:0;
+    border-radius:10px;
+    background:#00796b;
+    color:#ffffff;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+}
+.login-submit-btn:hover{
+    background:#00695c;
+}
+.login-error-msg{
+    margin-top:12px;
+    font-size:13px;
+    color:#dc2626;
+    font-weight:600;
+    text-align:center;
+    display:none;
+}
+
 </style>
 </head>
 
 <body>
 
-<div id="qrSectionWrapper">
+<div id="loginScreenOverlay">
+    <div class="login-card">
+        <h1>Ас-Сафаа</h1>
+        <p class="login-sub">Вход в панель</p>
+        <div class="login-field">
+            <label for="loginEmailInput">Email</label>
+            <input id="loginEmailInput" type="email" value="alsafa.aitam@gmail.com" placeholder="alsafa.aitam@gmail.com" autocomplete="username">
+        </div>
+        <div class="login-field">
+            <label for="loginPasswordInput">Пароль</label>
+            <input id="loginPasswordInput" type="password" placeholder="••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitLoginForm()">
+        </div>
+        <button type="button" class="login-submit-btn" onclick="submitLoginForm()">Войти</button>
+        <div id="loginErrorMsg" class="login-error-msg"></div>
+    </div>
+</div>
+
+<div id="qrSectionWrapper" style="display:none;">
   <div id="app">
     <div class="app-shell" id="appShell">
 
@@ -908,8 +1003,9 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
 
 <!-- MORE MENU -->
 <div id="moreMenu" class="more-menu">
-    <button onclick="openSettings()">⚙️ Настройка (Пароль / Тема)</button>
-    <button onclick="renderCurrentView(); closeMoreMenu();">🔄 Жаңыртуу</button>
+    <button id="menuSettingsBtn" onclick="openSettings()">⚙️ Настройка (Пароль / Тема)</button>
+    <button onclick="pullAllDataFromCloud(true); renderCurrentView(); closeMoreMenu();">🔄 Жаңыртуу</button>
+    <button onclick="logoutFromTakrir()">🚪 Чыгуу</button>
 </div>
 
 <!-- NEW PROJECT MODAL -->
@@ -1232,8 +1328,91 @@ function toggleMoreMenu() {
 function closeMoreMenu() {
     document.getElementById("moreMenu").style.display = "none";
 }
+
+let currentAuthRole = null;
+
+function isAdminRole() {
+    return currentAuthRole === 'admin';
+}
+
+function applyRolePermissions() {
+    const admin = isAdminRole();
+    const excelBtn = document.querySelector('.filter-btn[data-filter="excel"]');
+    const kaffalaBtn = document.querySelector('.filter-btn[data-filter="kaffala"]');
+    const projectBtn = document.querySelector('.filter-btn[data-filter="project"]');
+    const oplataBtn = document.querySelector('.filter-btn[data-filter="oplata"]');
+    if (excelBtn) excelBtn.style.display = admin ? 'flex' : 'none';
+    if (kaffalaBtn) kaffalaBtn.style.display = admin ? 'flex' : 'none';
+    if (projectBtn) projectBtn.style.display = 'flex';
+    if (oplataBtn) oplataBtn.style.display = 'flex';
+
+    const menuSettingsBtn = document.getElementById('menuSettingsBtn');
+    if (menuSettingsBtn) menuSettingsBtn.style.display = admin ? 'block' : 'none';
+
+    const settingsItems = document.querySelectorAll('#settingsModal .settings-item');
+    settingsItems.forEach(el => {
+        el.style.display = admin ? 'block' : 'none';
+    });
+
+    const subtitleEl = document.getElementById('userEmail');
+    if (subtitleEl) {
+        subtitleEl.textContent = admin
+            ? '1. Excel кварталдар • 2. Арабча Excel • 3. Проект'
+            : '3. Проект • 4. Оплата';
+    }
+
+    if (!admin && !['project', 'oplata'].includes(fileFilter)) {
+        fileFilter = 'project';
+        localStorage.setItem('takrir_4tabs_active', fileFilter);
+    }
+}
+
+function submitLoginForm() {
+    const emailRaw = (document.getElementById('loginEmailInput')?.value || '').trim().toLowerCase();
+    const pwdRaw = (document.getElementById('loginPasswordInput')?.value || '').trim();
+    const errEl = document.getElementById('loginErrorMsg');
+
+    const validEmails = ['alsafa.aitam@gmail.com', 'assafa.aitam@gmail.com'];
+    if (!validEmails.includes(emailRaw)) {
+        if (errEl) { errEl.textContent = 'Email туура эмес.'; errEl.style.display = 'block'; }
+        return;
+    }
+
+    let role = null;
+    if (pwdRaw === '1245') role = 'admin';
+    else if (pwdRaw === '1246') role = 'user';
+    else {
+        if (errEl) { errEl.textContent = 'Пароль туура эмес.'; errEl.style.display = 'block'; }
+        return;
+    }
+
+    if (errEl) errEl.style.display = 'none';
+    currentAuthRole = role;
+    try { sessionStorage.setItem('takrir_auth_role', role); } catch (e) {}
+
+    document.getElementById('loginScreenOverlay').style.display = 'none';
+    document.getElementById('qrSectionWrapper').style.display = 'flex';
+    applyRolePermissions();
+    setCuratorMode(curatorMode);
+    setFileFilter(fileFilter);
+    pullAllDataFromCloud(false);
+}
+
+function logoutFromTakrir() {
+    closeMoreMenu();
+    currentAuthRole = null;
+    try { sessionStorage.removeItem('takrir_auth_role'); } catch (e) {}
+    const pwdInp = document.getElementById('loginPasswordInput');
+    if (pwdInp) pwdInp.value = '';
+    const errEl = document.getElementById('loginErrorMsg');
+    if (errEl) errEl.style.display = 'none';
+    document.getElementById('qrSectionWrapper').style.display = 'none';
+    document.getElementById('loginScreenOverlay').style.display = 'flex';
+}
+
 function openSettings() {
     closeMoreMenu();
+    if (!isAdminRole()) return;
     const pwdInp = document.getElementById('defaultExcelPasswordInput');
     if (pwdInp) pwdInp.value = getDefaultExcelPassword();
     document.getElementById("settingsModal").style.display = "flex";
@@ -2367,7 +2546,8 @@ function setCuratorMode(mode) {
 }
 
 function setFileFilter(tab) {
-    fileFilter = ['excel', 'kaffala', 'project', 'oplata'].includes(tab) ? tab : 'excel';
+    const allowed = isAdminRole() ? ['excel', 'kaffala', 'project', 'oplata'] : ['project', 'oplata'];
+    fileFilter = allowed.includes(tab) ? tab : allowed[0];
     localStorage.setItem('takrir_4tabs_active', fileFilter);
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === fileFilter));
     selectedProjectIds.clear();
@@ -4145,9 +4325,20 @@ document.addEventListener("DOMContentLoaded", async function() {
         sfSel.value = searchFieldMode;
         onSearchFieldChange();
     }
-    setCuratorMode(curatorMode);
-    setFileFilter(fileFilter);
-    pullAllDataFromCloud(false);
+    let savedRole = null;
+    try { savedRole = sessionStorage.getItem('takrir_auth_role'); } catch (e) {}
+    if (savedRole === 'admin' || savedRole === 'user') {
+        currentAuthRole = savedRole;
+        document.getElementById('loginScreenOverlay').style.display = 'none';
+        document.getElementById('qrSectionWrapper').style.display = 'flex';
+        applyRolePermissions();
+        setCuratorMode(curatorMode);
+        setFileFilter(fileFilter);
+        pullAllDataFromCloud(false);
+    } else {
+        document.getElementById('loginScreenOverlay').style.display = 'flex';
+        document.getElementById('qrSectionWrapper').style.display = 'none';
+    }
 });
 </script>
 </body>
