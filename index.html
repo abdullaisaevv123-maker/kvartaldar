@@ -1004,6 +1004,10 @@ const firebaseConfig = {
     measurementId: "G-L5LTBBRB41"
 };
 let db = null;
+const FIRESTORE_COLLECTION = 'takrir_store';
+const FIRESTORE_CHUNK_SIZE = 700000;
+const __pendingCloudKeys = new Set();
+let __cloudPushTimer = null;
 try {
     if (window.firebase) {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -3930,14 +3934,6 @@ function exportOplataExcel() {
     XLSX.utils.book_append_sheet(wb, ws, 'Оплата');
     XLSX.writeFile(wb, `oplata_${org}_${takrirYear}.xlsx`);
 }
-
-async 
-
-
-const FIRESTORE_COLLECTION = 'takrir_store';
-const FIRESTORE_CHUNK_SIZE = 700000;
-const __pendingCloudKeys = new Set();
-let __cloudPushTimer = null;
 
 function scheduleCloudAutoPush(key = null) {
     if (!db) return;
