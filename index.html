@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Такрир — Excel кварталдар, Арабча Excel, Проект</title>
 
+<!-- FIREBASE КИТЕПКАНАЛАРЫ -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
 <!-- Excel & JSZip support -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -990,17 +994,24 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
 <div id="toast" class="toast"></div>
 
 <script>
-const FIREBASE_CONFIG = {
-    apiKey: "AIzaSyDALOm1tT1iy-6o6KLkzs3pVug9O4bjopA",
-    authDomain: "oplata-3b1a9.firebaseapp.com",
-    projectId: "oplata-3b1a9",
-    storageBucket: "oplata-3b1a9.firebasestorage.app",
-    messagingSenderId: "612423452614",
-    appId: "1:612423452614:web:5c6625cbb67ef0b33d14c7",
-    measurementId: "G-59X72VENGN"
+const firebaseConfig = {
+    apiKey: "AIzaSyDqFqR92LsaIROHMYRVY4jmEGWwP56OLRU",
+    authDomain: "bait-zakat-804f5.firebaseapp.com",
+    projectId: "bait-zakat-804f5",
+    storageBucket: "bait-zakat-804f5.firebasestorage.app",
+    messagingSenderId: "746636836589",
+    appId: "1:746636836589:web:de9ddc03633f5acebdd6e4",
+    measurementId: "G-L5LTBBRB41"
 };
-const DEFAULT_CLOUD_DB_URL = 'https://oplata-3b1a9-default-rtdb.firebaseio.com';
-const FIRESTORE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/takrir/store?key=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`;
+let db = null;
+try {
+    if (window.firebase) {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+    }
+} catch (e) {
+    console.error('Firebase init error:', e);
+}
 
 window.__takrirKV = {};
 const takrirStore = {
@@ -1085,6 +1096,7 @@ const takrirStore = {
             } catch (e) {}
         });
         try { localStorage.removeItem(key); } catch (e) {}
+        if (typeof scheduleCloudAutoPush === 'function') scheduleCloudAutoPush(key);
     },
     keys() {
         const set = new Set(Object.keys(window.__takrirKV));
@@ -1993,10 +2005,11 @@ function getQuarterData(q, org = curatorMode) {
     return { quarter: q, fileName: '', period: '', totalAmount: 0, records: [], files: [], rawRows: [], headers: [] };
 }
 function saveQuarterData(q, data, org = curatorMode) {
+    const key = quarterStorageKey(q, org);
     const compact = { quarter: q, files: Array.isArray(data.files) ? data.files : [] };
-    takrirStore.set(quarterStorageKey(q, org), JSON.stringify(compact));
+    takrirStore.set(key, JSON.stringify(compact));
     updateTabCounters();
-    scheduleCloudAutoPush();
+    scheduleCloudAutoPush(key);
 }
 function getSavedProjects(org = curatorMode) {
     try {
@@ -2005,9 +2018,10 @@ function getSavedProjects(org = curatorMode) {
     } catch (e) { return []; }
 }
 function saveSavedProjects(arr, org = curatorMode) {
-    takrirStore.set(projectsStorageKey(org), JSON.stringify(arr || []));
+    const key = projectsStorageKey(org);
+    takrirStore.set(key, JSON.stringify(arr || []));
     updateTabCounters();
-    scheduleCloudAutoPush();
+    scheduleCloudAutoPush(key);
 }
 function getKaffalaData(org = curatorMode) {
     try {
@@ -2017,9 +2031,10 @@ function getKaffalaData(org = curatorMode) {
     return { fileName: '', updatedAt: '', records: [] };
 }
 function saveKaffalaData(data, org = curatorMode) {
-    takrirStore.set(kaffalaStorageKey(org), JSON.stringify(data));
+    const key = kaffalaStorageKey(org);
+    takrirStore.set(key, JSON.stringify(data));
     updateTabCounters();
-    scheduleCloudAutoPush();
+    scheduleCloudAutoPush(key);
 }
 function buildKaffalaLookupMap(org = curatorMode) {
     const kd = getKaffalaData(org);
@@ -3919,141 +3934,126 @@ function exportOplataExcel() {
 async 
 
 
-function getCloudDbUrl() {
-    try {
-        const params = new URLSearchParams(window.location.search || '');
-        const fromUrl = (params.get('db') || '').trim().replace(/\/+$/, '');
-        if (fromUrl && /^https:\/\//i.test(fromUrl)) {
-            localStorage.setItem('takrir_cloud_db_url', fromUrl);
-            return fromUrl;
-        }
-        return (localStorage.getItem('takrir_cloud_db_url') || DEFAULT_CLOUD_DB_URL || '').trim().replace(/\/+$/, '');
-    } catch (e) {
-        return DEFAULT_CLOUD_DB_URL || '';
-    }
-}
-
-function buildTakrirSnapshotPayload() {
-    const data = {};
-    takrirStore.keys().forEach(k => {
-        if (k && k.startsWith('takrir_') && k !== 'takrir_gh_token') {
-            const val = takrirStore.get(k);
-            if (val !== null && val !== undefined) data[k] = val;
-        }
-    });
-    return {
-        app: 'takrir_cloud_v1',
-        updatedAt: new Date().toISOString(),
-        localStorageData: data
-    };
-}
-
-function applyTakrirSnapshotPayload(parsed) {
-    if (!parsed || !parsed.localStorageData || typeof parsed.localStorageData !== 'object') return false;
-    let changed = false;
-    Object.keys(parsed.localStorageData).forEach(k => {
-        if (k.startsWith('takrir_') && k !== 'takrir_gh_token' && k !== 'takrir_cloud_db_url') {
-            takrirStore.set(k, parsed.localStorageData[k]);
-            changed = true;
-        }
-    });
-    if (changed) {
-        updateTabCounters();
-        renderCurrentView();
-    }
-    return changed;
-}
-
+const FIRESTORE_COLLECTION = 'takrir_store';
+const FIRESTORE_CHUNK_SIZE = 700000;
+const __pendingCloudKeys = new Set();
 let __cloudPushTimer = null;
-function scheduleCloudAutoPush() {
-    const dbUrl = getCloudDbUrl();
-    if (!dbUrl) return;
+
+function scheduleCloudAutoPush(key = null) {
+    if (!db) return;
+    if (key) __pendingCloudKeys.add(key);
     clearTimeout(__cloudPushTimer);
-    __cloudPushTimer = setTimeout(() => { pushAllDataToCloud(true); }, 600);
+    __cloudPushTimer = setTimeout(() => { pushAllDataToCloud(true); }, 500);
+}
+
+async function writeKeyToFirestore(key, valStr) {
+    if (!db) return;
+    const col = db.collection(FIRESTORE_COLLECTION);
+    const nowIso = new Date().toISOString();
+    if (valStr.length <= FIRESTORE_CHUNK_SIZE) {
+        await col.doc(key).set({ value: valStr, chunked: false, updatedAt: nowIso });
+    } else {
+        const chunks = Math.ceil(valStr.length / FIRESTORE_CHUNK_SIZE);
+        for (let i = 0; i < chunks; i++) {
+            const part = valStr.slice(i * FIRESTORE_CHUNK_SIZE, (i + 1) * FIRESTORE_CHUNK_SIZE);
+            await col.doc(`${key}__chunk_${i}`).set({ value: part, parentKey: key, index: i, updatedAt: nowIso });
+        }
+        await col.doc(key).set({ chunked: true, chunks, updatedAt: nowIso });
+    }
+}
+
+async function deleteKeyFromFirestore(key) {
+    if (!db) return;
+    try {
+        const col = db.collection(FIRESTORE_COLLECTION);
+        const snap = await col.doc(key).get();
+        if (snap.exists && snap.data()?.chunked) {
+            const cnt = Number(snap.data()?.chunks || 0);
+            for (let i = 0; i < cnt; i++) {
+                await col.doc(`${key}__chunk_${i}`).delete().catch(() => {});
+            }
+        }
+        await col.doc(key).delete();
+    } catch (e) {
+        console.warn('Firestore delete warning:', e);
+    }
 }
 
 async function pushAllDataToCloud(showFeedback = false) {
-    const payload = buildTakrirSnapshotPayload();
-    const dbUrl = getCloudDbUrl();
-    if (dbUrl) {
-        try {
-            const res = await fetch(`${dbUrl}/takrir_store.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            if (res.ok) {
-                if (showFeedback) showToast('☁️ Firebase базасына сакталды!');
-                return true;
-            }
-            if (res.status === 401 || res.status === 403) {
-                if (showFeedback) showToast('⚠️ Firebase Rules жабык! Console -> Rules ичин true кылып Publish басыңыз.');
-            }
-        } catch (e) {}
-    }
+    if (!db) return false;
     try {
-        const fsRes = await fetch(FIRESTORE_DOC_URL, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                fields: {
-                    payload: { stringValue: JSON.stringify(payload) },
-                    updatedAt: { stringValue: payload.updatedAt }
-                }
-            })
-        });
-        if (fsRes.ok) {
-            if (showFeedback) showToast('✅ Булутка сакталды!');
-            return true;
+        const keysToPush = __pendingCloudKeys.size > 0
+            ? Array.from(__pendingCloudKeys)
+            : takrirStore.keys().filter(k => k && k.startsWith('takrir_') && k !== 'takrir_gh_token');
+        __pendingCloudKeys.clear();
+        for (const k of keysToPush) {
+            const val = takrirStore.get(k);
+            if (val === null || val === undefined) {
+                await deleteKeyFromFirestore(k);
+            } else {
+                await writeKeyToFirestore(k, String(val));
+            }
         }
-    } catch (e) {}
-    if (showFeedback) showToast('⚠️ Булутка сактоодо ката кетти.');
-    return false;
+        if (showFeedback && keysToPush.length > 0) {
+            showToast('☁️ Firebase базасына сакталды!');
+        }
+        return true;
+    } catch (e) {
+        console.error('Firebase save error:', e);
+        if (showFeedback) {
+            const msg = (e && e.code === 'permission-denied')
+                ? '⚠️ Firebase Firestore Rules уруксаты жабык!'
+                : ('⚠️ Firebase сактоо катасы: ' + (e.message || ''));
+            showToast(msg);
+        }
+        return false;
+    }
 }
 
 async function pullAllDataFromCloud(showFeedback = false) {
-    const dbUrl = getCloudDbUrl();
-    if (dbUrl) {
-        try {
-            const res = await fetch(`${dbUrl}/takrir_store.json?t=${Date.now()}`);
-            if (res.ok) {
-                const parsed = await res.json();
-                if (parsed && parsed.localStorageData) {
-                    applyTakrirSnapshotPayload(parsed);
-                    if (showFeedback) showToast('✅ Маалыматтар жаңыртылды!');
-                    return true;
-                }
-            }
-        } catch (e) {}
-    }
+    if (!db) return false;
     try {
-        const fsRes = await fetch(`${FIRESTORE_DOC_URL}&t=${Date.now()}`);
-        if (fsRes.ok) {
-            const doc = await fsRes.json();
-            const rawStr = doc?.fields?.payload?.stringValue;
-            if (rawStr) {
-                const parsed = JSON.parse(rawStr);
-                if (parsed && parsed.localStorageData) {
-                    applyTakrirSnapshotPayload(parsed);
-                    if (showFeedback) showToast('✅ Маалыматтар жаңыртылды!');
-                    return true;
+        const snap = await db.collection(FIRESTORE_COLLECTION).get({ source: 'default' });
+        if (snap.empty) return false;
+
+        const docsById = new Map();
+        snap.forEach(doc => {
+            docsById.set(doc.id, doc.data() || {});
+        });
+
+        let changed = false;
+        docsById.forEach((data, docId) => {
+            if (!docId.startsWith('takrir_') || docId.includes('__chunk_')) return;
+            let fullVal = null;
+            if (data.chunked) {
+                const cnt = Number(data.chunks || 0);
+                let combined = '';
+                let complete = cnt > 0;
+                for (let i = 0; i < cnt; i++) {
+                    const partDoc = docsById.get(`${docId}__chunk_${i}`);
+                    if (!partDoc || typeof partDoc.value !== 'string') { complete = false; break; }
+                    combined += partDoc.value;
                 }
+                if (complete) fullVal = combined;
+            } else if (typeof data.value === 'string') {
+                fullVal = data.value;
             }
+            if (fullVal !== null) {
+                takrirStore.set(docId, fullVal);
+                changed = true;
+            }
+        });
+
+        if (changed) {
+            updateTabCounters();
+            renderCurrentView();
+            if (showFeedback) showToast('✅ Firebase базасынан маалыматтар жүктөлдү!');
         }
-    } catch (e) {}
-    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-        try {
-            const res = await fetch(`./takrir_data.json?t=${Date.now()}`);
-            if (res.ok) {
-                const parsed = await res.json();
-                if (parsed && parsed.localStorageData) {
-                    applyTakrirSnapshotPayload(parsed);
-                    return true;
-                }
-            }
-        } catch (e) {}
+        return changed;
+    } catch (e) {
+        console.warn('Firebase load warning:', e);
+        return false;
     }
-    return false;
 }
 
 function exportAllDataBackup() {
