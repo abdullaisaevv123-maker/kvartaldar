@@ -960,9 +960,13 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
                     <span>4. Оплата</span>
                     <small id="filterOplataCount">0</small>
                 </button>
-                <button class="filter-btn" data-filter="pdf2excel" onclick="setFileFilter('pdf2excel')" style="grid-column:span 2;">
+                <button class="filter-btn" data-filter="pdf2excel" onclick="setFileFilter('pdf2excel')">
                     <span>5. PDF → Excel</span>
                     <small id="filterPdf2ExcelCount">0</small>
+                </button>
+                <button class="filter-btn" data-filter="pdf_match" onclick="setFileFilter('pdf_match')">
+                    <span>6. Окшоштор</span>
+                    <small id="filterPdfMatchCount">0</small>
                 </button>
             </div>
 
@@ -1227,7 +1231,7 @@ let curatorMode = localStorage.getItem('takrir_curator_mode_v3') || 'assafa';
 if (!['assafa', 'beitzakat'].includes(curatorMode)) curatorMode = 'assafa';
 
 let fileFilter = localStorage.getItem('takrir_4tabs_active') || localStorage.getItem('takrir_3tabs_active') || 'excel';
-if (!['excel', 'kaffala', 'project', 'oplata', 'pdf2excel'].includes(fileFilter)) fileFilter = 'excel';
+if (!['excel', 'kaffala', 'project', 'oplata', 'pdf2excel', 'pdf_match'].includes(fileFilter)) fileFilter = 'excel';
 
 let searchFieldMode = localStorage.getItem('takrir_search_field_v1') || 'file_number';
 if (!['file_number', 'child_name', 'recipient_name'].includes(searchFieldMode)) searchFieldMode = 'file_number';
@@ -1354,11 +1358,13 @@ function applyRolePermissions() {
     const projectBtn = document.querySelector('.filter-btn[data-filter="project"]');
     const oplataBtn = document.querySelector('.filter-btn[data-filter="oplata"]');
     const pdf2excelBtn = document.querySelector('.filter-btn[data-filter="pdf2excel"]');
+    const pdfMatchBtn = document.querySelector('.filter-btn[data-filter="pdf_match"]');
     if (excelBtn) excelBtn.style.display = admin ? 'flex' : 'none';
     if (kaffalaBtn) kaffalaBtn.style.display = admin ? 'flex' : 'none';
     if (projectBtn) projectBtn.style.display = 'flex';
     if (oplataBtn) oplataBtn.style.display = 'flex';
     if (pdf2excelBtn) pdf2excelBtn.style.display = admin ? 'flex' : 'none';
+    if (pdfMatchBtn) pdfMatchBtn.style.display = admin ? 'flex' : 'none';
 
     const menuSettingsBtn = document.getElementById('menuSettingsBtn');
     if (menuSettingsBtn) menuSettingsBtn.style.display = admin ? 'block' : 'none';
@@ -2144,7 +2150,28 @@ function quarterStorageKey(q, org = curatorMode) {
 function projectsStorageKey(org = curatorMode) {
     return `takrir_projects_${org}_${takrirYear}`;
 }
-function kaffalaStorageKey(org = curatorMode) {
+let activeKaffalaQuarterByOrg = {
+    assafa: 1,
+    beitzakat: Number(localStorage.getItem('takrir_kaffala_q_beitzakat') || 1)
+};
+function getActiveKaffalaQuarter(org = curatorMode) {
+    if (org !== 'beitzakat') return 1;
+    let q = Number(activeKaffalaQuarterByOrg.beitzakat || 1);
+    if (q < 1 || q > 3) q = 1;
+    return q;
+}
+function selectKaffalaQuarter(q) {
+    activeKaffalaQuarterByOrg.beitzakat = Number(q);
+    localStorage.setItem('takrir_kaffala_q_beitzakat', String(q));
+    window.__kaffalaMultiResultRows = [];
+    renderKaffalaSidebar();
+    renderKaffalaWorkspace();
+}
+function kaffalaStorageKey(org = curatorMode, q = null) {
+    if (org === 'beitzakat') {
+        const qNum = q !== null ? Number(q) : getActiveKaffalaQuarter(org);
+        return `takrir_kaffala_${org}_q${qNum}_${takrirYear}`;
+    }
     return `takrir_kaffala_${org}_${takrirYear}`;
 }
 
@@ -2220,23 +2247,39 @@ function saveSavedProjects(arr, org = curatorMode) {
     updateTabCounters();
     scheduleCloudAutoPush(key);
 }
-function getKaffalaData(org = curatorMode) {
+function getKaffalaData(org = curatorMode, q = null) {
     try {
-        const raw = JSON.parse(takrirStore.get(kaffalaStorageKey(org)) || 'null');
+        const raw = JSON.parse(takrirStore.get(kaffalaStorageKey(org, q)) || 'null');
         if (raw && Array.isArray(raw.records)) return raw;
+        // Fallback for legacy beitzakat data without _q1_
+        if (org === 'beitzakat' && (q === null || Number(q) === 1)) {
+            const legacy = JSON.parse(takrirStore.get(`takrir_kaffala_${org}_${takrirYear}`) || 'null');
+            if (legacy && Array.isArray(legacy.records)) return legacy;
+        }
     } catch (e) {}
     return { fileName: '', updatedAt: '', records: [] };
 }
-function saveKaffalaData(data, org = curatorMode) {
-    const key = kaffalaStorageKey(org);
+function getAllKaffalaRecordsForOrg(org = curatorMode) {
+    if (org === 'beitzakat') {
+        const all = [];
+        for (let q = 1; q <= 3; q++) {
+            const kd = getKaffalaData(org, q);
+            (kd.records || []).forEach(rec => all.push({ ...rec, _quarter: q }));
+        }
+        return all;
+    }
+    return (getKaffalaData(org).records || []).map(rec => ({ ...rec, _quarter: 1 }));
+}
+function saveKaffalaData(data, org = curatorMode, q = null) {
+    const key = kaffalaStorageKey(org, q);
     takrirStore.set(key, JSON.stringify(data));
     updateTabCounters();
     scheduleCloudAutoPush(key);
 }
 function buildKaffalaLookupMap(org = curatorMode) {
-    const kd = getKaffalaData(org);
+    const recs = getAllKaffalaRecordsForOrg(org);
     const map = new Map();
-    (kd.records || []).forEach(rec => {
+    recs.forEach(rec => {
         const kNo = String(rec.kaffala_no || '').trim();
         const fNo = String(rec.file_number || '').trim();
         if (kNo && !map.has(kNo)) map.set(kNo, { ...rec, kaffala_no: kNo, file_number: fNo });
@@ -2560,7 +2603,7 @@ function setCuratorMode(mode) {
 }
 
 function setFileFilter(tab) {
-    const allowed = isAdminRole() ? ['excel', 'kaffala', 'project', 'oplata', 'pdf2excel'] : ['project', 'oplata'];
+    const allowed = isAdminRole() ? ['excel', 'kaffala', 'project', 'oplata', 'pdf2excel', 'pdf_match'] : ['project', 'oplata'];
     fileFilter = allowed.includes(tab) ? tab : allowed[0];
     localStorage.setItem('takrir_4tabs_active', fileFilter);
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === fileFilter));
@@ -2581,7 +2624,10 @@ function updateTabCounters() {
     if (exCnt) exCnt.textContent = `${loadedQ}/${maxQ}`;
 
     const kCnt = document.getElementById('filterKaffalaCount');
-    if (kCnt) kCnt.textContent = (getKaffalaData(org).records || []).length;
+    if (kCnt) kCnt.textContent = getAllKaffalaRecordsForOrg(org).length;
+
+    const pmCnt = document.getElementById('filterPdfMatchCount');
+    if (pmCnt) pmCnt.textContent = getPdfMatchSummaryCounts(org).matched;
 
     const pCnt = document.getElementById('filterProjectCount');
     if (pCnt) pCnt.textContent = getSavedProjects(org).length;
@@ -2639,6 +2685,9 @@ function handleSidebarSearch() {
     } else if (fileFilter === 'pdf2excel') {
         renderPdf2ExcelSidebar();
         renderPdf2ExcelWorkspace();
+    } else if (fileFilter === 'pdf_match') {
+        renderPdfMatchSidebar();
+        renderPdfMatchWorkspace();
     }
 }
 
@@ -2659,6 +2708,9 @@ function renderCurrentView() {
     } else if (fileFilter === 'pdf2excel') {
         renderPdf2ExcelSidebar();
         renderPdf2ExcelWorkspace();
+    } else if (fileFilter === 'pdf_match') {
+        renderPdfMatchSidebar();
+        renderPdfMatchWorkspace();
     }
 }
 
@@ -2969,7 +3021,7 @@ function parseKaffalaWorkbook(wb, fileName) {
     let headers = [];
     for (let r = 0; r < Math.min(15, aoa.length); r++) {
         const rowNorm = (aoa[r] || []).map(normalizeHeaderName);
-        if (rowNorm.some(x => x.includes('رقم الكفالة') || x.includes('الرقم الداخلي'))) {
+        if (rowNorm.some(x => x.includes('رقم الكفالة') || x.includes('رقم المشروع') || x.includes('الرقم الداخلي'))) {
             headerRowIdx = r;
             headers = (aoa[r] || []).map(h => String(h ?? '').trim());
             break;
@@ -2980,15 +3032,16 @@ function parseKaffalaWorkbook(wb, fileName) {
         headers = (aoa[0] || []).map(h => String(h ?? '').trim());
     }
 
-    const idxKaffala = findHeaderIndex(headers, ['رقم الكفالة', 'كفالة', 'рокму каффаала', 'kaffala']);
+    const idxKaffala = findHeaderIndex(headers, ['رقم المشروع / الكفالة', 'رقم المشروع', 'رقم الكفالة', 'كفالة', 'рокму каффаала', 'kaffala']);
     const idxInternal = findHeaderIndex(headers, ['الرقم الداخلي', 'داخلي', 'рокму даахил', 'файл №', '№ и т', 'internal no']);
-    const idxChild = findHeaderIndex(headers, ['اسم المكفول', 'مكفول', 'ф. и. о ребенка', 'баланын аты']);
+    const idxChild = findHeaderIndex(headers, ['اسم المكفول', 'اسم المشروع', 'مكفول', 'ф. и. о ребенка', 'баланын аты']);
     const idxSponsor = findHeaderIndex(headers, ['اسم الكافل', 'كافل', 'кафил']);
     const idxCurator = findHeaderIndex(headers, ['куратор', 'куратор ', 'المشرف']);
     const idxGender = findHeaderIndex(headers, ['الجنس', 'جنس']);
+    const idxAmount = findHeaderIndex(headers, ['المبلغ', 'amount', 'сумма']);
 
     if (idxKaffala < 0 || idxInternal < 0) {
-        throw new Error('Excel файлында «رقم الكفالة» же «الرقم الداخلي» мамычасы табылган жок.');
+        throw new Error('Excel файлында «رقم المشروع / الكفالة» же «الرقم الداخلي» мамычасы табылган жок.');
     }
 
     const records = [];
@@ -3003,7 +3056,8 @@ function parseKaffalaWorkbook(wb, fileName) {
             child_name: idxChild >= 0 ? String(row[idxChild] ?? '').trim() : '',
             sponsor: idxSponsor >= 0 ? String(row[idxSponsor] ?? '').trim() : '',
             curator: idxCurator >= 0 ? String(row[idxCurator] ?? '').trim() : '',
-            gender: idxGender >= 0 ? String(row[idxGender] ?? '').trim() : ''
+            gender: idxGender >= 0 ? String(row[idxGender] ?? '').trim() : '',
+            amount: idxAmount >= 0 ? String(row[idxAmount] ?? '').trim() : ''
         });
     }
 
@@ -3059,10 +3113,24 @@ function quickFindSingleKaffala(kNo) {
 
 function renderKaffalaWorkspace() {
     const org = curatorMode;
-    const kd = getKaffalaData(org);
+    const curKQ = getActiveKaffalaQuarter(org);
+    const kd = getKaffalaData(org, curKQ);
+    const kQuarterTabsBar = org === 'beitzakat'
+        ? `<div style="display:flex;gap:6px;padding:10px 16px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">
+            ${[1, 2, 3].map(q => {
+                const qInfo = getKaffalaData(org, q);
+                const cnt = qInfo.records?.length || 0;
+                return `<button type="button" class="ws-btn ${curKQ === q ? 'green' : 'slate'}" onclick="selectKaffalaQuarter(${q})">
+                    ${q}-квартал ${cnt ? `(${cnt})` : ''}
+                </button>`;
+            }).join('')}
+        </div>`
+        : '';
 
     document.getElementById('mainHeaderAvatar').textContent = '🔢';
-    document.getElementById('mainTitle').textContent = `${getOrgLabel(org)} — رقم الكفالة → Файл № (${takrirYear})`;
+    document.getElementById('mainTitle').textContent = org === 'beitzakat'
+        ? `${getOrgLabel(org)} — Арабча Excel (${curKQ}-квартал, ${takrirYear})`
+        : `${getOrgLabel(org)} — رقم الكفالة → Файл № (${takrirYear})`;
     document.getElementById('mainSubtitle').textContent = kd.fileName
         ? `Файл: ${kd.fileName} • ${kd.records.length} жазуу • Бир же бир нече رقم الكفالة жазып баланын файл номерин табыңыз`
         : 'Арабча Excel жүктөп, бир же бир нече رقم الكفالة жазганда баланын файл номери чыгат';
@@ -3084,6 +3152,7 @@ function renderKaffalaWorkspace() {
     }).join('');
 
     area.innerHTML = `<div class="workspace-card">
+        ${kQuarterTabsBar}
         <div class="workspace-toolbar">
             <div class="workspace-toolbar-left">
                 <button type="button" class="ws-btn blue" onclick="document.getElementById('kaffalaFileInput').click()">📥 Арабча Excel жүктөө</button>
@@ -3205,8 +3274,10 @@ async function sendKaffalaResultsToProject() {
 }
 
 async function deleteKaffalaData() {
-    if (!(await showInPageConfirm(`${getOrgLabel(curatorMode)} — رقم الكفالة базасын өчүрөсүзбү?`))) return;
-    takrirStore.remove(kaffalaStorageKey(curatorMode));
+    const curKQ = getActiveKaffalaQuarter(curatorMode);
+    const label = curatorMode === 'beitzakat' ? `${getOrgLabel(curatorMode)} (${curKQ}-квартал)` : getOrgLabel(curatorMode);
+    if (!(await showInPageConfirm(`${label} — Арабча Excel базасын өчүрөсүзбү?`))) return;
+    takrirStore.remove(kaffalaStorageKey(curatorMode, curKQ));
     window.__kaffalaMultiResultRows = [];
     updateTabCounters();
     renderKaffalaSidebar();
@@ -4463,6 +4534,207 @@ document.getElementById('pdfCompareExcelFileInput')?.addEventListener('change', 
     }
     e.target.value = '';
 });
+
+
+/* =========================================================
+   6. ОКШОШТОР (PDF رقم اليتيم == АРАБЧА EXCEL رقم المشروع / الكفالة)
+========================================================= */
+let __pdfMatchFilterMode = 'matched'; // 'matched' | 'unmatched' | 'all'
+
+function computePdfVsArabicExcelMatches(org = curatorMode) {
+    const pdfData = getPdf2ExcelData(org);
+    const pdfRecords = pdfData.records || [];
+    const excelRecords = getAllKaffalaRecordsForOrg(org);
+
+    const excelMap = new Map();
+    excelRecords.forEach(rec => {
+        const key = String(rec.kaffala_no || '').trim();
+        if (!key) return;
+        if (!excelMap.has(key)) excelMap.set(key, []);
+        excelMap.get(key).push(rec);
+    });
+
+    const rows = pdfRecords.map(p => {
+        const pid = String(p.orphan_id || '').trim();
+        const hits = excelMap.get(pid) || [];
+        const firstHit = hits[0] || null;
+        const quarters = Array.from(new Set(hits.map(h => `${h._quarter || 1}-КВ`))).join(', ');
+        return {
+            orphan_id: pid,
+            orphan_name: p.orphan_name || '',
+            birth_date: p.birth_date || '',
+            matched: hits.length > 0,
+            quarters,
+            excel_name: firstHit ? (firstHit.child_name || '') : '',
+            internal_no: firstHit ? (firstHit.file_number || '') : '',
+            amount: firstHit ? (firstHit.amount || '') : ''
+        };
+    });
+
+    return { pdfFileName: pdfData.fileName, pdfCount: pdfRecords.length, excelCount: excelRecords.length, rows };
+}
+
+function getPdfMatchSummaryCounts(org = curatorMode) {
+    const res = computePdfVsArabicExcelMatches(org);
+    const matched = res.rows.filter(r => r.matched).length;
+    return { total: res.rows.length, matched, unmatched: res.rows.length - matched };
+}
+
+function setPdfMatchFilterMode(mode) {
+    __pdfMatchFilterMode = mode;
+    renderPdfMatchSidebar();
+    renderPdfMatchWorkspace();
+}
+
+function renderPdfMatchSidebar() {
+    const list = document.getElementById('chatList');
+    if (!list) return;
+    const res = computePdfVsArabicExcelMatches(curatorMode);
+    const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+
+    if (!res.pdfCount || !res.excelCount) {
+        list.innerHTML = `<div style="padding:28px 18px;text-align:center;color:#667781;line-height:1.6;">
+            <b>6. Окшоштор</b><br>Салыштыруу үчүн <b>2. Арабча Excel</b> жана <b>5. PDF → Excel</b> бөлүмдөрүнө файл жүктөңүз.
+        </div>`;
+        return;
+    }
+
+    const filtered = res.rows.filter(r => {
+        if (__pdfMatchFilterMode === 'matched' && !r.matched) return false;
+        if (__pdfMatchFilterMode === 'unmatched' && r.matched) return false;
+        if (!q) return true;
+        return r.orphan_id.toLowerCase().includes(q) ||
+               r.orphan_name.toLowerCase().includes(q) ||
+               r.internal_no.toLowerCase().includes(q) ||
+               r.excel_name.toLowerCase().includes(q);
+    });
+
+    list.innerHTML = filtered.slice(0, 500).map(r => `
+        <div class="chat-item" style="${r.matched ? 'background:#f0fdf4;' : 'background:#fef2f2;'}">
+            <div class="chat-avatar person-avatar pdf-avatar"><span>${escapeHTML(r.orphan_id)}</span></div>
+            <div class="chat-body">
+                <div class="chat-top">
+                    <div class="chat-name">${escapeHTML(r.orphan_name || r.excel_name || '—')}</div>
+                    <div class="chat-time">${r.matched ? `✓ ${escapeHTML(r.quarters)}` : '✕ Жок'}</div>
+                </div>
+                <div class="chat-preview">رقم اليتيم: ${escapeHTML(r.orphan_id)}${r.internal_no ? ` • Файл № ${escapeHTML(r.internal_no)}` : ''}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderPdfMatchWorkspace() {
+    const org = curatorMode;
+    const res = computePdfVsArabicExcelMatches(org);
+    const matchedCount = res.rows.filter(r => r.matched).length;
+    const unmatchedCount = res.rows.length - matchedCount;
+
+    document.getElementById('mainHeaderAvatar').textContent = '✅';
+    document.getElementById('mainTitle').textContent = `${getOrgLabel(org)} — Окшоштор (PDF رقم اليتيم = Арабча Excel رقم المشروع)`;
+    document.getElementById('mainSubtitle').textContent = `PDF: ${res.pdfCount} бала • Арабча Excel: ${res.excelCount} жазуу • Туура келген окшоштор: ${matchedCount}`;
+
+    const area = document.getElementById('messageArea');
+    if (!res.pdfCount || !res.excelCount) {
+        area.innerHTML = `<div class="workspace-card">
+            <div class="welcome-box">
+                <div class="welcome-icon">🔗</div>
+                <h2>PDF менен Арабча Excelди салыштыруу</h2>
+                <p>PDFтеги <b>رقم اليتيم</b> менен Арабча Excelдеги <b>رقم المشروع / الكفالة</b> туура келген балдарды автоматтык чыгарат.</p>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;">
+                    <button type="button" class="ws-btn ${res.excelCount ? 'green' : 'blue'}" onclick="setFileFilter('kaffala')">2. Арабча Excel (${res.excelCount})</button>
+                    <button type="button" class="ws-btn ${res.pdfCount ? 'green' : 'blue'}" onclick="setFileFilter('pdf2excel')">5. PDF → Excel (${res.pdfCount})</button>
+                </div>
+            </div>
+        </div>`;
+        return;
+    }
+
+    const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+    const filtered = res.rows.filter(r => {
+        if (__pdfMatchFilterMode === 'matched' && !r.matched) return false;
+        if (__pdfMatchFilterMode === 'unmatched' && r.matched) return false;
+        if (!q) return true;
+        return r.orphan_id.toLowerCase().includes(q) ||
+               r.orphan_name.toLowerCase().includes(q) ||
+               r.internal_no.toLowerCase().includes(q) ||
+               r.excel_name.toLowerCase().includes(q);
+    });
+
+    const rowsHtml = filtered.slice(0, 1000).map((r, idx) => `<tr style="${r.matched ? 'background:#dcfce7;' : 'background:#fee2e2;'}">
+        <td>${idx + 1}</td>
+        <td><b>${escapeHTML(r.orphan_id)}</b></td>
+        <td dir="rtl" style="text-align:right;font-family:'Cairo',Arial,sans-serif;font-weight:600;">${escapeHTML(r.orphan_name)}</td>
+        <td>${escapeHTML(r.birth_date)}</td>
+        <td style="font-weight:800;color:#008f72;">${escapeHTML(r.internal_no || '—')}</td>
+        <td>${escapeHTML(r.quarters || '—')}</td>
+        <td>${escapeHTML(r.amount || '—')}</td>
+        <td style="font-weight:700;color:${r.matched ? '#166534' : '#991b1b'};">${r.matched ? '✓ Туура келди' : '✕ Жок'}</td>
+    </tr>`).join('');
+
+    area.innerHTML = `<div class="workspace-card">
+        <div class="workspace-toolbar">
+            <div class="workspace-toolbar-left">
+                <button type="button" class="ws-btn ${__pdfMatchFilterMode === 'matched' ? 'green' : 'slate'}" onclick="setPdfMatchFilterMode('matched')">✓ Окшоштор (${matchedCount})</button>
+                <button type="button" class="ws-btn ${__pdfMatchFilterMode === 'unmatched' ? 'red' : 'slate'}" onclick="setPdfMatchFilterMode('unmatched')">✕ Туура келбегендер (${unmatchedCount})</button>
+                <button type="button" class="ws-btn ${__pdfMatchFilterMode === 'all' ? 'blue' : 'slate'}" onclick="setPdfMatchFilterMode('all')">📋 Баары (${res.rows.length})</button>
+            </div>
+            <div class="workspace-toolbar-right">
+                <button type="button" class="ws-btn emerald" onclick="exportPdfMatchToExcel()">📤 Excel көчүрүү (${filtered.length})</button>
+            </div>
+        </div>
+        <div class="summary-pills">
+            <div class="summary-pill">✓ Туура келген окшоштор: ${matchedCount}</div>
+            <div class="summary-pill amber-pill">✕ Туура келбегендер: ${unmatchedCount}</div>
+            <div class="summary-pill blue-pill">📄 PDF: ${res.pdfCount} • Арабча Excel: ${res.excelCount}</div>
+        </div>
+        <div class="excel-grid-scroll">
+            <table class="clean-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>رقم اليتيم / رقم المشروع</th>
+                        <th>اسم اليتيم</th>
+                        <th>تاريخ الميلاد</th>
+                        <th>الرقم الداخلي</th>
+                        <th>Квартал</th>
+                        <th>المبلغ</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml.length ? rowsHtml : '<tr><td colspan="8" style="padding:24px;text-align:center;color:#667781;">Табылган жок</td></tr>'}</tbody>
+            </table>
+        </div>
+    </div>`;
+}
+
+function exportPdfMatchToExcel() {
+    const res = computePdfVsArabicExcelMatches(curatorMode);
+    const filtered = res.rows.filter(r => {
+        if (__pdfMatchFilterMode === 'matched') return r.matched;
+        if (__pdfMatchFilterMode === 'unmatched') return !r.matched;
+        return true;
+    });
+    if (!filtered.length) { showToast('⚠️ Көчүрүү үчүн тизме бош.'); return; }
+    const aoa = [['رقم اليتيم / رقم المشروع', 'اسم اليتيم', 'تاريخ الميلاد', 'الرقم الداخلي', 'Квартал', 'المبلغ', 'Статус']];
+    filtered.forEach(r => {
+        aoa.push([
+            Number(r.orphan_id) || r.orphan_id,
+            r.orphan_name,
+            r.birth_date,
+            Number(r.internal_no) || r.internal_no,
+            r.quarters,
+            Number(r.amount) || r.amount,
+            r.matched ? '✓ Туура келди' : '✕ Жок'
+        ]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{ wch: 22 }, { wch: 36 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 16 }];
+    const wb = XLSX.utils.book_new();
+    wb.Workbook = { Views: [{ RTL: true }] };
+    XLSX.utils.book_append_sheet(wb, ws, 'Окшоштор');
+    XLSX.writeFile(wb, `okshoshtor_${curatorMode}_${takrirYear}.xlsx`);
+    showToast(`✅ Excel көчүрүлдү (${filtered.length} бала)!`);
+}
 
 function scheduleCloudAutoPush(key = null) {
     if (!db) return;
