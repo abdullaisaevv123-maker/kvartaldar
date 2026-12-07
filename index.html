@@ -2151,28 +2151,26 @@ function projectsStorageKey(org = curatorMode) {
     return `takrir_projects_${org}_${takrirYear}`;
 }
 let activeKaffalaQuarterByOrg = {
-    assafa: 1,
+    assafa: Number(localStorage.getItem('takrir_kaffala_q_assafa') || 1),
     beitzakat: Number(localStorage.getItem('takrir_kaffala_q_beitzakat') || 1)
 };
 function getActiveKaffalaQuarter(org = curatorMode) {
-    if (org !== 'beitzakat') return 1;
-    let q = Number(activeKaffalaQuarterByOrg.beitzakat || 1);
-    if (q < 1 || q > 3) q = 1;
+    const maxQ = getQuarterCountForOrg(org);
+    let q = Number(activeKaffalaQuarterByOrg[org] || 1);
+    if (q < 1 || q > maxQ) q = 1;
     return q;
 }
 function selectKaffalaQuarter(q) {
-    activeKaffalaQuarterByOrg.beitzakat = Number(q);
-    localStorage.setItem('takrir_kaffala_q_beitzakat', String(q));
+    activeKaffalaQuarterByOrg[curatorMode] = Number(q);
+    localStorage.setItem(`takrir_kaffala_q_${curatorMode}`, String(q));
     window.__kaffalaMultiResultRows = [];
+    document.getElementById("appShell").classList.add("chat-open");
     renderKaffalaSidebar();
     renderKaffalaWorkspace();
 }
 function kaffalaStorageKey(org = curatorMode, q = null) {
-    if (org === 'beitzakat') {
-        const qNum = q !== null ? Number(q) : getActiveKaffalaQuarter(org);
-        return `takrir_kaffala_${org}_q${qNum}_${takrirYear}`;
-    }
-    return `takrir_kaffala_${org}_${takrirYear}`;
+    const qNum = q !== null ? Number(q) : getActiveKaffalaQuarter(org);
+    return `takrir_kaffala_${org}_q${qNum}_${takrirYear}`;
 }
 
 let activeQuarterFileId = 'all';
@@ -2251,24 +2249,17 @@ function getKaffalaData(org = curatorMode, q = null) {
     try {
         const raw = JSON.parse(takrirStore.get(kaffalaStorageKey(org, q)) || 'null');
         if (raw && Array.isArray(raw.records)) return raw;
-        // Fallback for legacy beitzakat data without _q1_
-        if (org === 'beitzakat' && (q === null || Number(q) === 1)) {
-            const legacy = JSON.parse(takrirStore.get(`takrir_kaffala_${org}_${takrirYear}`) || 'null');
-            if (legacy && Array.isArray(legacy.records)) return legacy;
-        }
     } catch (e) {}
     return { fileName: '', updatedAt: '', records: [] };
 }
 function getAllKaffalaRecordsForOrg(org = curatorMode) {
-    if (org === 'beitzakat') {
-        const all = [];
-        for (let q = 1; q <= 3; q++) {
-            const kd = getKaffalaData(org, q);
-            (kd.records || []).forEach(rec => all.push({ ...rec, _quarter: q }));
-        }
-        return all;
+    const maxQ = getQuarterCountForOrg(org);
+    const all = [];
+    for (let q = 1; q <= maxQ; q++) {
+        const kd = getKaffalaData(org, q);
+        (kd.records || []).forEach(rec => all.push({ ...rec, _quarter: q }));
     }
-    return (getKaffalaData(org).records || []).map(rec => ({ ...rec, _quarter: 1 }));
+    return all;
 }
 function saveKaffalaData(data, org = curatorMode, q = null) {
     const key = kaffalaStorageKey(org, q);
@@ -3072,34 +3063,25 @@ function renderKaffalaSidebar() {
     const list = document.getElementById('chatList');
     if (!list) return;
     const org = curatorMode;
-    const kd = getKaffalaData(org);
-    const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+    const maxQ = getQuarterCountForOrg(org);
+    const curKQ = getActiveKaffalaQuarter(org);
+    const qs = [];
+    for (let i = 1; i <= maxQ; i++) qs.push(i);
 
-    if (!kd.records || !kd.records.length) {
-        list.innerHTML = `<div style="padding:28px 18px;text-align:center;color:#667781;line-height:1.6;">
-            <b>${getOrgLabel(org)} — رقم الكفالة</b> базасы бош.<br>Оң жактагы <b>«📥 Арабча Excel жүктөө»</b> баскычын басып файлды киргизиңиз.
-        </div>`;
-        return;
-    }
-
-    const filtered = kd.records.filter(rec => {
-        if (!q) return true;
-        return String(rec.kaffala_no || '').toLowerCase().includes(q) ||
-               String(rec.file_number || '').toLowerCase().includes(q) ||
-               String(rec.child_name || '').toLowerCase().includes(q);
-    });
-
-    list.innerHTML = filtered.slice(0, 500).map(item => `
-        <div class="chat-item" onclick="quickFindSingleKaffala('${escapeAttr(item.kaffala_no)}')">
-            <div class="chat-avatar person-avatar pdf-avatar"><span>${escapeHTML(item.kaffala_no)}</span></div>
-            <div class="chat-body">
-                <div class="chat-top">
-                    <div class="chat-name">Каффаала: ${escapeHTML(item.kaffala_no)} → Файл № ${escapeHTML(item.file_number || '—')}</div>
+    list.innerHTML = qs.map(q => {
+        const kd = getKaffalaData(org, q);
+        const hasData = kd.records && kd.records.length > 0;
+        return `<div class="quarter-card ${curKQ === q ? 'active' : ''}" onclick="selectKaffalaQuarter(${q})">
+            <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+                <div class="chat-avatar person-avatar pdf-avatar"><span>${q}-КВ</span></div>
+                <div style="min-width:0;">
+                    <div class="chat-name">${q}-квартал</div>
+                    <div class="chat-preview">${hasData ? `${kd.records.length} жазуу • ${escapeHTML(kd.fileName || '')}` : 'Арабча Excel жүктөлө элек'}</div>
                 </div>
-                <div class="chat-preview">${escapeHTML(item.child_name || '—')}</div>
             </div>
-        </div>
-    `).join('');
+            <span class="quarter-badge ${hasData ? 'loaded' : 'empty'}">${hasData ? '✓ Жүктөлгөн' : 'Бош'}</span>
+        </div>`;
+    }).join('');
 }
 
 function quickFindSingleKaffala(kNo) {
@@ -3115,17 +3097,16 @@ function renderKaffalaWorkspace() {
     const org = curatorMode;
     const curKQ = getActiveKaffalaQuarter(org);
     const kd = getKaffalaData(org, curKQ);
-    const kQuarterTabsBar = org === 'beitzakat'
-        ? `<div style="display:flex;gap:6px;padding:10px 16px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">
-            ${[1, 2, 3].map(q => {
-                const qInfo = getKaffalaData(org, q);
-                const cnt = qInfo.records?.length || 0;
-                return `<button type="button" class="ws-btn ${curKQ === q ? 'green' : 'slate'}" onclick="selectKaffalaQuarter(${q})">
-                    ${q}-квартал ${cnt ? `(${cnt})` : ''}
-                </button>`;
-            }).join('')}
-        </div>`
-        : '';
+    const maxKQ = getQuarterCountForOrg(org);
+    const kQuarterTabsBar = `<div style="display:flex;gap:6px;padding:10px 16px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">
+        ${Array.from({ length: maxKQ }, (_, i) => i + 1).map(q => {
+            const qInfo = getKaffalaData(org, q);
+            const cnt = qInfo.records?.length || 0;
+            return `<button type="button" class="ws-btn ${curKQ === q ? 'green' : 'slate'}" onclick="selectKaffalaQuarter(${q})">
+                ${q}-квартал ${cnt ? `(${cnt})` : ''}
+            </button>`;
+        }).join('')}
+    </div>`;
 
     document.getElementById('mainHeaderAvatar').textContent = '🔢';
     document.getElementById('mainTitle').textContent = org === 'beitzakat'
@@ -3275,14 +3256,14 @@ async function sendKaffalaResultsToProject() {
 
 async function deleteKaffalaData() {
     const curKQ = getActiveKaffalaQuarter(curatorMode);
-    const label = curatorMode === 'beitzakat' ? `${getOrgLabel(curatorMode)} (${curKQ}-квартал)` : getOrgLabel(curatorMode);
-    if (!(await showInPageConfirm(`${label} — Арабча Excel базасын өчүрөсүзбү?`))) return;
+    if (!(await showInPageConfirm(`${getOrgLabel(curatorMode)} (${curKQ}-квартал) — Арабча Excel базасын өчүрөсүзбү?`))) return;
     takrirStore.remove(kaffalaStorageKey(curatorMode, curKQ));
+    takrirStore.remove(`takrir_kaffala_${curatorMode}_${takrirYear}`);
     window.__kaffalaMultiResultRows = [];
     updateTabCounters();
     renderKaffalaSidebar();
     renderKaffalaWorkspace();
-    showToast('🗑 База өчүрүлдү');
+    showToast(`🗑 ${curKQ}-квартал өчүрүлдү`);
 }
 
 document.getElementById('kaffalaFileInput').addEventListener('change', async (e) => {
@@ -3292,7 +3273,7 @@ document.getElementById('kaffalaFileInput').addEventListener('change', async (e)
         showToast('⏳ Арабча Excel окулууда...');
         const wb = await readWorkbookWithAutoPassword(file);
         const parsed = parseKaffalaWorkbook(wb, file.name);
-        saveKaffalaData(parsed, curatorMode);
+        saveKaffalaData(parsed, curatorMode, getActiveKaffalaQuarter(curatorMode));
         renderKaffalaSidebar();
         renderKaffalaWorkspace();
         showToast(`✅ «${file.name}» жүктөлдү (${parsed.records.length} жазуу)`);
@@ -4236,6 +4217,7 @@ function getActivePdfQuarter(org = curatorMode) {
 function selectPdfQuarter(q) {
     activePdfQuarterByOrg[curatorMode] = Number(q);
     localStorage.setItem(`takrir_pdf_q_${curatorMode}`, String(q));
+    document.getElementById("appShell").classList.add("chat-open");
     __pdfCompareMatchedIds = null;
     __pdfCompareExcelFileName = '';
     renderPdf2ExcelSidebar();
@@ -4249,10 +4231,6 @@ function getPdf2ExcelData(org = curatorMode, q = null) {
     try {
         const raw = JSON.parse(takrirStore.get(pdf2ExcelStorageKey(org, q)) || 'null');
         if (raw && Array.isArray(raw.records)) return raw;
-        if (q === null || Number(q) === 1) {
-            const legacy = JSON.parse(takrirStore.get(`takrir_pdf2excel_${org}_${takrirYear}`) || 'null');
-            if (legacy && Array.isArray(legacy.records)) return legacy;
-        }
     } catch (e) {}
     return { fileName: '', updatedAt: '', records: [] };
 }
@@ -4406,43 +4384,24 @@ function exportPdf2ExcelToXlsx(autoTriggered = false) {
 function renderPdf2ExcelSidebar() {
     const list = document.getElementById('chatList');
     if (!list) return;
-    const curQ = getActivePdfQuarter(curatorMode);
-    const data = getPdf2ExcelData(curatorMode, curQ);
-    const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+    const org = curatorMode;
+    const maxQ = getQuarterCountForOrg(org);
+    const curQ = getActivePdfQuarter(org);
+    const qs = [];
+    for (let i = 1; i <= maxQ; i++) qs.push(i);
 
-    if (!data.records || !data.records.length) {
-        list.innerHTML = `<div style="padding:28px 18px;text-align:center;color:#667781;line-height:1.6;">
-            <b>5. PDF → Excel (${curQ}-квартал)</b><br>PDF файлды жүктөсөңүз, ортосундагы кайталанган баш саптарын алып салып, <b>الرقم الداخلي</b> кошуп дароо Excel кылып түшүрөт.
-        </div>`;
-        return;
-    }
-
-    const qInternalMap = buildArabicExcelInternalMap(curatorMode, curQ);
-    const allInternalMap = buildArabicExcelInternalMap(curatorMode, null);
-
-    const filtered = data.records.filter(r => {
-        const oid = String(r.orphan_id || '').trim();
-        const intNo = qInternalMap.get(oid) || allInternalMap.get(oid) || r.internal_no || '';
-        if (!q) return true;
-        return oid.toLowerCase().includes(q) ||
-               String(r.orphan_name || '').toLowerCase().includes(q) ||
-               String(r.birth_date || '').toLowerCase().includes(q) ||
-               String(intNo).toLowerCase().includes(q);
-    });
-
-    list.innerHTML = filtered.slice(0, 500).map(r => {
-        const oid = String(r.orphan_id || '').trim();
-        const intNo = qInternalMap.get(oid) || allInternalMap.get(oid) || r.internal_no || '';
-        const isMatched = __pdfCompareMatchedIds && __pdfCompareMatchedIds.has(oid);
-        return `<div class="chat-item" style="${isMatched ? 'background:#f0fdf4;' : ''}">
-            <div class="chat-avatar person-avatar pdf-avatar"><span>${escapeHTML(oid)}</span></div>
-            <div class="chat-body">
-                <div class="chat-top">
-                    <div class="chat-name">${escapeHTML(r.orphan_name || '—')}</div>
-                    <div class="chat-time">${intNo ? `№ ${escapeHTML(intNo)}` : escapeHTML(r.birth_date || '')}</div>
+    list.innerHTML = qs.map(q => {
+        const pd = getPdf2ExcelData(org, q);
+        const hasData = pd.records && pd.records.length > 0;
+        return `<div class="quarter-card ${curQ === q ? 'active' : ''}" onclick="selectPdfQuarter(${q})">
+            <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+                <div class="chat-avatar person-avatar pdf-avatar"><span>${q}-КВ</span></div>
+                <div style="min-width:0;">
+                    <div class="chat-name">${q}-квартал</div>
+                    <div class="chat-preview">${hasData ? `${pd.records.length} бала • ${escapeHTML(pd.fileName || '')}` : 'PDF жүктөлө элек'}</div>
                 </div>
-                <div class="chat-preview">رقم اليتيم: ${escapeHTML(oid)} • ${intNo ? `الرقم الداخلي: ${escapeHTML(intNo)}` : escapeHTML(r.birth_date || '')}</div>
             </div>
+            <span class="quarter-badge ${hasData ? 'loaded' : 'empty'}">${hasData ? '✓ Жүктөлгөн' : 'Бош'}</span>
         </div>`;
     }).join('');
 }
@@ -4563,6 +4522,7 @@ async function deletePdf2ExcelData() {
     const curQ = getActivePdfQuarter(curatorMode);
     if (!(await showInPageConfirm(`${curQ}-кварталдын PDF → Excel тизмесин өчүрөсүзбү?`))) return;
     takrirStore.remove(pdf2ExcelStorageKey(curatorMode, curQ));
+    takrirStore.remove(`takrir_pdf2excel_${curatorMode}_${takrirYear}`);
     __pdfCompareMatchedIds = null;
     __pdfCompareExcelFileName = '';
     updateTabCounters();
