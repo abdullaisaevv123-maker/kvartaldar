@@ -2642,7 +2642,7 @@ function updateTabCounters() {
     if (oCnt) oCnt.textContent = uniquePaid.size;
 
     const p2eCnt = document.getElementById('filterPdf2ExcelCount');
-    if (p2eCnt) p2eCnt.textContent = (getPdf2ExcelData(org).records || []).length;
+    if (p2eCnt) p2eCnt.textContent = getAllPdf2ExcelRecordsForOrg(org).length;
 
     const plusDock = document.getElementById('sidebarPlusDock');
     const plusHint = plusDock ? plusDock.querySelector('.plus-hint') : null;
@@ -4218,26 +4218,73 @@ function exportOplataExcel() {
 
 
 /* =========================================================
-   5. PDF → EXCEL (АДМИН ҮЧҮН: PDFти башында 1 гана заголовок менен Excelге айлантуу)
+   5. PDF → EXCEL (АДМИН ҮЧҮН: 3 КВАРТАЛ + БАШЫНДА 1 ЗАГОЛОВОК + الرقم الداخلي)
 ========================================================= */
 let __pdfCompareMatchedIds = null;
 let __pdfCompareExcelFileName = '';
+let activePdfQuarterByOrg = {
+    assafa: Number(localStorage.getItem('takrir_pdf_q_assafa') || 1),
+    beitzakat: Number(localStorage.getItem('takrir_pdf_q_beitzakat') || 1)
+};
 
-function pdf2ExcelStorageKey(org = curatorMode) {
-    return `takrir_pdf2excel_${org}_${takrirYear}`;
+function getActivePdfQuarter(org = curatorMode) {
+    const maxQ = getQuarterCountForOrg(org);
+    let q = Number(activePdfQuarterByOrg[org] || 1);
+    if (q < 1 || q > maxQ) q = 1;
+    return q;
 }
-function getPdf2ExcelData(org = curatorMode) {
+function selectPdfQuarter(q) {
+    activePdfQuarterByOrg[curatorMode] = Number(q);
+    localStorage.setItem(`takrir_pdf_q_${curatorMode}`, String(q));
+    __pdfCompareMatchedIds = null;
+    __pdfCompareExcelFileName = '';
+    renderPdf2ExcelSidebar();
+    renderPdf2ExcelWorkspace();
+}
+function pdf2ExcelStorageKey(org = curatorMode, q = null) {
+    const qNum = q !== null ? Number(q) : getActivePdfQuarter(org);
+    return `takrir_pdf2excel_${org}_q${qNum}_${takrirYear}`;
+}
+function getPdf2ExcelData(org = curatorMode, q = null) {
     try {
-        const raw = JSON.parse(takrirStore.get(pdf2ExcelStorageKey(org)) || 'null');
+        const raw = JSON.parse(takrirStore.get(pdf2ExcelStorageKey(org, q)) || 'null');
         if (raw && Array.isArray(raw.records)) return raw;
+        if (q === null || Number(q) === 1) {
+            const legacy = JSON.parse(takrirStore.get(`takrir_pdf2excel_${org}_${takrirYear}`) || 'null');
+            if (legacy && Array.isArray(legacy.records)) return legacy;
+        }
     } catch (e) {}
     return { fileName: '', updatedAt: '', records: [] };
 }
-function savePdf2ExcelData(data, org = curatorMode) {
-    const key = pdf2ExcelStorageKey(org);
+function getAllPdf2ExcelRecordsForOrg(org = curatorMode) {
+    const maxQ = getQuarterCountForOrg(org);
+    const all = [];
+    for (let q = 1; q <= maxQ; q++) {
+        const pd = getPdf2ExcelData(org, q);
+        (pd.records || []).forEach(rec => all.push({ ...rec, _quarter: q }));
+    }
+    return all;
+}
+function savePdf2ExcelData(data, org = curatorMode, q = null) {
+    const key = pdf2ExcelStorageKey(org, q);
     takrirStore.set(key, JSON.stringify(data));
     updateTabCounters();
     scheduleCloudAutoPush(key);
+}
+
+function buildArabicExcelInternalMap(org = curatorMode, q = null) {
+    const map = new Map();
+    const recs = q !== null
+        ? (getKaffalaData(org, q).records || [])
+        : getAllKaffalaRecordsForOrg(org);
+    recs.forEach(rec => {
+        const kNo = String(rec.kaffala_no || '').trim();
+        const fNo = String(rec.file_number || '').trim();
+        if (kNo && fNo && !map.has(kNo)) {
+            map.set(kNo, fNo);
+        }
+    });
+    return map;
 }
 
 async function parseOrphanListPdfToRows(arrayBuffer) {
@@ -4252,7 +4299,6 @@ async function parseOrphanListPdfToRows(arrayBuffer) {
         const textContent = await page.getTextContent();
         const items = (textContent.items || []).filter(it => it.str && it.str.trim() !== '');
 
-        // Y-координатасы боюнча саптарга бөлүү
         const lines = [];
         for (const it of items) {
             const x = it.transform[4];
@@ -4265,12 +4311,10 @@ async function parseOrphanListPdfToRows(arrayBuffer) {
             line.cells.push({ x, str: it.str.trim() });
         }
 
-        // Жогортон ылдый сорттоо
         lines.sort((a, b) => b.y - a.y);
 
         for (const line of lines) {
             const lineText = line.cells.map(c => c.str).join(' ');
-            // Ортосундагы кайталанган заголовокторду (رقم اليتيم, اسم اليتيم, تاريخ الميلاد) жана колонтитулдарды алып салуу
             if (/رقم اليتيم|اسم اليتيم|تاريخ الميلاد|Page\s+\d+|أيتام هيئة|عدد الأيتام|SALMAN/i.test(lineText)) {
                 continue;
             }
@@ -4279,7 +4323,6 @@ async function parseOrphanListPdfToRows(arrayBuffer) {
             let birthDate = '';
             const nameParts = [];
 
-            // Оңдон солго (RTL) сорттоо
             const sortedCells = [...line.cells].sort((a, b) => b.x - a.x);
             for (const c of sortedCells) {
                 const s = c.str.trim();
@@ -4309,26 +4352,33 @@ async function parseOrphanListPdfToRows(arrayBuffer) {
 }
 
 function exportPdf2ExcelToXlsx(autoTriggered = false) {
-    const data = getPdf2ExcelData(curatorMode);
+    const curQ = getActivePdfQuarter(curatorMode);
+    const data = getPdf2ExcelData(curatorMode, curQ);
     const records = data.records || [];
     if (!records.length) {
         if (!autoTriggered) showToast('⚠️ Көчүрүү үчүн адегенде PDF жүктөңүз.');
         return;
     }
 
-    // Башында 1 гана заголовок: رقم اليتيم | اسم اليتيم | تاريخ الميلاد (ортолорундагылар алынып салынган)
-    const aoa = [['رقم اليتيم', 'اسم اليتيم', 'تاريخ الميلاد']];
+    const qInternalMap = buildArabicExcelInternalMap(curatorMode, curQ);
+    const allInternalMap = buildArabicExcelInternalMap(curatorMode, null);
+
+    // Башында 1 гана заголовок + الرقم الداخلي (арапча екселден туура келгенде)
+    const aoa = [['رقم اليتيم', 'اسم اليتيم', 'تاريخ الميلاد', 'الرقم الداخلي']];
     if (__pdfCompareMatchedIds) {
         aoa[0].push('Excel менен дал келүү');
     }
     records.forEach(r => {
+        const oid = String(r.orphan_id || '').trim();
+        const internalNo = qInternalMap.get(oid) || allInternalMap.get(oid) || r.internal_no || '';
         const row = [
-            Number(r.orphan_id) || r.orphan_id,
+            Number(oid) || oid,
             r.orphan_name || '',
-            r.birth_date || ''
+            r.birth_date || '',
+            internalNo ? (Number(internalNo) || internalNo) : ''
         ];
         if (__pdfCompareMatchedIds) {
-            row.push(__pdfCompareMatchedIds.has(String(r.orphan_id).trim()) ? '✓ Дал келди' : '✕ Жок');
+            row.push(__pdfCompareMatchedIds.has(oid) ? '✓ Дал келди' : '✕ Жок');
         }
         aoa.push(row);
     });
@@ -4337,51 +4387,61 @@ function exportPdf2ExcelToXlsx(autoTriggered = false) {
     ws['!cols'] = [
         { wch: 16 },
         { wch: 36 },
+        { wch: 16 },
         { wch: 16 }
     ];
     if (__pdfCompareMatchedIds) ws['!cols'].push({ wch: 18 });
 
     const wb = XLSX.utils.book_new();
     wb.Workbook = { Views: [{ RTL: true }] };
-    XLSX.utils.book_append_sheet(wb, ws, 'كشف الأيتام');
+    XLSX.utils.book_append_sheet(wb, ws, `كشف الأيتام ${curQ}`);
 
-    const baseName = (data.fileName || `kashf_orphans_${curatorMode}_${takrirYear}`)
+    const baseName = (data.fileName || `kashf_orphans_${curatorMode}_q${curQ}_${takrirYear}`)
         .replace(/\.pdf$/i, '');
-    const outName = `${baseName}.xlsx`;
+    const outName = `${baseName}_q${curQ}.xlsx`;
     XLSX.writeFile(wb, outName);
-    showToast(`✅ «${outName}» Excel болуп түшүрүлдү (${records.length} бала)!`);
+    showToast(`✅ ${curQ}-квартал: «${outName}» Excel болуп түшүрүлдү (${records.length} бала)!`);
 }
 
 function renderPdf2ExcelSidebar() {
     const list = document.getElementById('chatList');
     if (!list) return;
-    const data = getPdf2ExcelData(curatorMode);
+    const curQ = getActivePdfQuarter(curatorMode);
+    const data = getPdf2ExcelData(curatorMode, curQ);
     const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
 
     if (!data.records || !data.records.length) {
         list.innerHTML = `<div style="padding:28px 18px;text-align:center;color:#667781;line-height:1.6;">
-            <b>5. PDF → Excel</b><br>PDF файлды жүктөсөңүз, ортосундагы кайталанган баш саптарын алып салып, <b>башында 1 гана заголовок</b> менен дароо Excel кылып түшүрүп берет.
+            <b>5. PDF → Excel (${curQ}-квартал)</b><br>PDF файлды жүктөсөңүз, ортосундагы кайталанган баш саптарын алып салып, <b>الرقم الداخلي</b> кошуп дароо Excel кылып түшүрөт.
         </div>`;
         return;
     }
 
+    const qInternalMap = buildArabicExcelInternalMap(curatorMode, curQ);
+    const allInternalMap = buildArabicExcelInternalMap(curatorMode, null);
+
     const filtered = data.records.filter(r => {
+        const oid = String(r.orphan_id || '').trim();
+        const intNo = qInternalMap.get(oid) || allInternalMap.get(oid) || r.internal_no || '';
         if (!q) return true;
-        return String(r.orphan_id || '').toLowerCase().includes(q) ||
+        return oid.toLowerCase().includes(q) ||
                String(r.orphan_name || '').toLowerCase().includes(q) ||
-               String(r.birth_date || '').toLowerCase().includes(q);
+               String(r.birth_date || '').toLowerCase().includes(q) ||
+               String(intNo).toLowerCase().includes(q);
     });
 
     list.innerHTML = filtered.slice(0, 500).map(r => {
-        const isMatched = __pdfCompareMatchedIds && __pdfCompareMatchedIds.has(String(r.orphan_id).trim());
+        const oid = String(r.orphan_id || '').trim();
+        const intNo = qInternalMap.get(oid) || allInternalMap.get(oid) || r.internal_no || '';
+        const isMatched = __pdfCompareMatchedIds && __pdfCompareMatchedIds.has(oid);
         return `<div class="chat-item" style="${isMatched ? 'background:#f0fdf4;' : ''}">
-            <div class="chat-avatar person-avatar pdf-avatar"><span>${escapeHTML(r.orphan_id)}</span></div>
+            <div class="chat-avatar person-avatar pdf-avatar"><span>${escapeHTML(oid)}</span></div>
             <div class="chat-body">
                 <div class="chat-top">
                     <div class="chat-name">${escapeHTML(r.orphan_name || '—')}</div>
-                    <div class="chat-time">${isMatched ? '✓ Дал келди' : escapeHTML(r.birth_date || '')}</div>
+                    <div class="chat-time">${intNo ? `№ ${escapeHTML(intNo)}` : escapeHTML(r.birth_date || '')}</div>
                 </div>
-                <div class="chat-preview">رقم اليتيم: ${escapeHTML(r.orphan_id)} • ${escapeHTML(r.birth_date || '')}</div>
+                <div class="chat-preview">رقم اليتيم: ${escapeHTML(oid)} • ${intNo ? `الرقم الداخلي: ${escapeHTML(intNo)}` : escapeHTML(r.birth_date || '')}</div>
             </div>
         </div>`;
     }).join('');
@@ -4389,58 +4449,82 @@ function renderPdf2ExcelSidebar() {
 
 function renderPdf2ExcelWorkspace() {
     const org = curatorMode;
-    const data = getPdf2ExcelData(org);
+    const maxQ = getQuarterCountForOrg(org);
+    const curQ = getActivePdfQuarter(org);
+    const data = getPdf2ExcelData(org, curQ);
     const records = data.records || [];
 
+    const qTabsHtml = `<div style="display:flex;gap:6px;padding:10px 16px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">
+        ${Array.from({ length: maxQ }, (_, i) => i + 1).map(q => {
+            const qInfo = getPdf2ExcelData(org, q);
+            const cnt = qInfo.records?.length || 0;
+            return `<button type="button" class="ws-btn ${curQ === q ? 'green' : 'slate'}" onclick="selectPdfQuarter(${q})">
+                ${q}-квартал ${cnt ? `(${cnt})` : ''}
+            </button>`;
+        }).join('')}
+    </div>`;
+
     document.getElementById('mainHeaderAvatar').textContent = '📄';
-    document.getElementById('mainTitle').textContent = `${getOrgLabel(org)} — PDF → Excel (${takrirYear})`;
+    document.getElementById('mainTitle').textContent = `${getOrgLabel(org)} — PDF → Excel (${curQ}-квартал, ${takrirYear})`;
     document.getElementById('mainSubtitle').textContent = data.fileName
-        ? `Файл: ${data.fileName} • ${records.length} бала • Башында 1 гана заголовок (رقم اليتيم / اسم اليتيم / تاريخ الميلاد)`
-        : 'PDF файлды киргизгенде дароо Excel (.xlsx) болуп түшөт';
+        ? `Файл: ${data.fileName} • ${records.length} бала • Башында 1 заголовок + الرقم الداخلي`
+        : `${curQ}-кварталдын PDF файлын киргизгенде дароо Excel (.xlsx) болуп түшөт`;
 
     const area = document.getElementById('messageArea');
     if (!records.length) {
         area.innerHTML = `<div class="workspace-card">
+            ${qTabsHtml}
             <div class="welcome-box">
                 <div class="welcome-icon">📄➡️📊</div>
-                <h2>PDF тизмени Excelге айлантуу</h2>
-                <p>Ушул форматтагы PDF файлды (<b>رقم اليتيم | اسم اليتيم | تاريخ الميلاد</b>) жүктөсөңүз, ортолорундагы кайталанган баш саптар алынып салынып, башында бир гана заголовок калтырылып <b>автоматтык түрдө Excel (.xlsx) болуп көчүрүлөт</b>.</p>
-                <button type="button" class="ws-btn blue" style="margin-top:12px;font-size:15px;padding:12px 22px;" onclick="document.getElementById('pdf2ExcelFileInput').click()">📥 PDF жүктөө (Excelге айлантуу)</button>
+                <h2>${curQ}-квартал — PDF тизмени Excelге айлантуу</h2>
+                <p>PDF файлды (<b>رقم اليتيم | اسم اليتيم | تاريخ الميلاد</b>) жүктөсөңүз, ортолорундагы кайталанган баш саптар алынып салынып, Арабча Excelден <b>الرقم الداخلي</b> кошулуп дароо Excel (.xlsx) болуп көчүрүлөт.</p>
+                <button type="button" class="ws-btn blue" style="margin-top:12px;font-size:15px;padding:12px 22px;" onclick="document.getElementById('pdf2ExcelFileInput').click()">📥 ${curQ}-кварталга PDF жүктөө</button>
             </div>
         </div>`;
         return;
     }
 
+    const qInternalMap = buildArabicExcelInternalMap(org, curQ);
+    const allInternalMap = buildArabicExcelInternalMap(org, null);
+
     const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
     const filtered = records.filter(r => {
+        const oid = String(r.orphan_id || '').trim();
+        const intNo = qInternalMap.get(oid) || allInternalMap.get(oid) || r.internal_no || '';
         if (!q) return true;
-        return String(r.orphan_id || '').toLowerCase().includes(q) ||
+        return oid.toLowerCase().includes(q) ||
                String(r.orphan_name || '').toLowerCase().includes(q) ||
-               String(r.birth_date || '').toLowerCase().includes(q);
+               String(r.birth_date || '').toLowerCase().includes(q) ||
+               String(intNo).toLowerCase().includes(q);
     });
 
+    let withInternalCount = 0;
     let matchedCount = 0;
-    if (__pdfCompareMatchedIds) {
-        records.forEach(r => {
-            if (__pdfCompareMatchedIds.has(String(r.orphan_id).trim())) matchedCount++;
-        });
-    }
+    records.forEach(r => {
+        const oid = String(r.orphan_id || '').trim();
+        if (qInternalMap.get(oid) || allInternalMap.get(oid) || r.internal_no) withInternalCount++;
+        if (__pdfCompareMatchedIds && __pdfCompareMatchedIds.has(oid)) matchedCount++;
+    });
 
     const rowsHtml = filtered.slice(0, 1000).map((r, idx) => {
-        const isMatched = __pdfCompareMatchedIds && __pdfCompareMatchedIds.has(String(r.orphan_id).trim());
+        const oid = String(r.orphan_id || '').trim();
+        const intNo = qInternalMap.get(oid) || allInternalMap.get(oid) || r.internal_no || '';
+        const isMatched = __pdfCompareMatchedIds && __pdfCompareMatchedIds.has(oid);
         const rowStyle = __pdfCompareMatchedIds
             ? (isMatched ? 'background:#dcfce7;' : 'background:#fee2e2;')
-            : '';
+            : (intNo ? 'background:#f0fdf4;' : '');
         return `<tr style="${rowStyle}">
             <td>${idx + 1}</td>
-            <td><b>${escapeHTML(r.orphan_id)}</b></td>
+            <td><b>${escapeHTML(oid)}</b></td>
             <td dir="rtl" style="text-align:right;font-family:'Cairo',Arial,sans-serif;font-weight:600;">${escapeHTML(r.orphan_name)}</td>
             <td>${escapeHTML(r.birth_date)}</td>
+            <td style="font-weight:800;color:${intNo ? '#008f72' : '#94a3b8'};">${escapeHTML(intNo || '—')}</td>
             ${__pdfCompareMatchedIds ? `<td style="font-weight:700;color:${isMatched ? '#166534' : '#991b1b'};">${isMatched ? '✓ Дал келди' : '✕ Жок'}</td>` : ''}
         </tr>`;
     }).join('');
 
     area.innerHTML = `<div class="workspace-card">
+        ${qTabsHtml}
         <div class="workspace-toolbar">
             <div class="workspace-toolbar-left">
                 <button type="button" class="ws-btn blue" onclick="document.getElementById('pdf2ExcelFileInput').click()">📥 Жаңы PDF жүктөө</button>
@@ -4452,9 +4536,10 @@ function renderPdf2ExcelWorkspace() {
             </div>
         </div>
         <div class="summary-pills">
-            <div class="summary-pill">📄 PDF: ${escapeHTML(data.fileName)}</div>
+            <div class="summary-pill">📄 PDF (${curQ}-КВ): ${escapeHTML(data.fileName)}</div>
             <div class="summary-pill">👥 Балдар: ${records.length}</div>
-            ${__pdfCompareMatchedIds ? `<div class="summary-pill blue-pill">✅ Excel (${escapeHTML(__pdfCompareExcelFileName)}) менен дал келди: ${matchedCount} / ${records.length}</div>` : ''}
+            <div class="summary-pill blue-pill">🔢 الرقم الداخلي табылды: ${withInternalCount} / ${records.length}</div>
+            ${__pdfCompareMatchedIds ? `<div class="summary-pill blue-pill">✅ Excel (${escapeHTML(__pdfCompareExcelFileName)}) менен дал келди: ${matchedCount}</div>` : ''}
         </div>
         <div class="excel-grid-scroll">
             <table class="clean-table">
@@ -4464,18 +4549,20 @@ function renderPdf2ExcelWorkspace() {
                         <th>رقم اليتيم</th>
                         <th>اسم اليتيم</th>
                         <th>تاريخ الميلاد</th>
+                        <th>الرقم الداخلي</th>
                         ${__pdfCompareMatchedIds ? '<th>Excel менен дал келүү</th>' : ''}
                     </tr>
                 </thead>
-                <tbody>${rowsHtml.length ? rowsHtml : '<tr><td colspan="5" style="padding:24px;text-align:center;color:#667781;">Табылган жок</td></tr>'}</tbody>
+                <tbody>${rowsHtml.length ? rowsHtml : '<tr><td colspan="6" style="padding:24px;text-align:center;color:#667781;">Табылган жок</td></tr>'}</tbody>
             </table>
         </div>
     </div>`;
 }
 
 async function deletePdf2ExcelData() {
-    if (!(await showInPageConfirm('PDF → Excel тизмесин өчүрөсүзбү?'))) return;
-    takrirStore.remove(pdf2ExcelStorageKey(curatorMode));
+    const curQ = getActivePdfQuarter(curatorMode);
+    if (!(await showInPageConfirm(`${curQ}-кварталдын PDF → Excel тизмесин өчүрөсүзбү?`))) return;
+    takrirStore.remove(pdf2ExcelStorageKey(curatorMode, curQ));
     __pdfCompareMatchedIds = null;
     __pdfCompareExcelFileName = '';
     updateTabCounters();
@@ -4487,8 +4574,9 @@ async function deletePdf2ExcelData() {
 document.getElementById('pdf2ExcelFileInput')?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const curQ = getActivePdfQuarter(curatorMode);
     try {
-        showToast('⏳ PDF окулуп, Excelге айлантылууда...');
+        showToast(`⏳ ${curQ}-квартал: PDF окулуп, Excelге айлантылууда...`);
         const buf = await file.arrayBuffer();
         const records = await parseOrphanListPdfToRows(buf);
         __pdfCompareMatchedIds = null;
@@ -4497,7 +4585,7 @@ document.getElementById('pdf2ExcelFileInput')?.addEventListener('change', async 
             fileName: file.name,
             updatedAt: new Date().toLocaleString('ky-KG'),
             records
-        }, curatorMode);
+        }, curatorMode, curQ);
         renderPdf2ExcelSidebar();
         renderPdf2ExcelWorkspace();
         exportPdf2ExcelToXlsx(true);
@@ -4535,16 +4623,26 @@ document.getElementById('pdfCompareExcelFileInput')?.addEventListener('change', 
     e.target.value = '';
 });
 
-
 /* =========================================================
    6. ОКШОШТОР (PDF رقم اليتيم == АРАБЧА EXCEL رقم المشروع / الكفالة)
 ========================================================= */
 let __pdfMatchFilterMode = 'matched'; // 'matched' | 'unmatched' | 'all'
+let __pdfMatchQuarterFilter = 'all'; // 'all' | 1 | 2 | 3 | 4
+
+function setPdfMatchQuarterFilter(qf) {
+    __pdfMatchQuarterFilter = qf;
+    renderPdfMatchSidebar();
+    renderPdfMatchWorkspace();
+}
 
 function computePdfVsArabicExcelMatches(org = curatorMode) {
-    const pdfData = getPdf2ExcelData(org);
-    const pdfRecords = pdfData.records || [];
-    const excelRecords = getAllKaffalaRecordsForOrg(org);
+    const pdfRecords = __pdfMatchQuarterFilter === 'all'
+        ? getAllPdf2ExcelRecordsForOrg(org)
+        : (getPdf2ExcelData(org, Number(__pdfMatchQuarterFilter)).records || []).map(r => ({ ...r, _quarter: Number(__pdfMatchQuarterFilter) }));
+
+    const excelRecords = __pdfMatchQuarterFilter === 'all'
+        ? getAllKaffalaRecordsForOrg(org)
+        : (getKaffalaData(org, Number(__pdfMatchQuarterFilter)).records || []).map(r => ({ ...r, _quarter: Number(__pdfMatchQuarterFilter) }));
 
     const excelMap = new Map();
     excelRecords.forEach(rec => {
@@ -4563,6 +4661,7 @@ function computePdfVsArabicExcelMatches(org = curatorMode) {
             orphan_id: pid,
             orphan_name: p.orphan_name || '',
             birth_date: p.birth_date || '',
+            pdf_quarter: `${p._quarter || 1}-КВ`,
             matched: hits.length > 0,
             quarters,
             excel_name: firstHit ? (firstHit.child_name || '') : '',
@@ -4571,13 +4670,18 @@ function computePdfVsArabicExcelMatches(org = curatorMode) {
         };
     });
 
-    return { pdfFileName: pdfData.fileName, pdfCount: pdfRecords.length, excelCount: excelRecords.length, rows };
+    return { pdfCount: pdfRecords.length, excelCount: excelRecords.length, rows };
 }
 
 function getPdfMatchSummaryCounts(org = curatorMode) {
-    const res = computePdfVsArabicExcelMatches(org);
-    const matched = res.rows.filter(r => r.matched).length;
-    return { total: res.rows.length, matched, unmatched: res.rows.length - matched };
+    const pdfRecords = getAllPdf2ExcelRecordsForOrg(org);
+    const excelRecords = getAllKaffalaRecordsForOrg(org);
+    const excelSet = new Set(excelRecords.map(r => String(r.kaffala_no || '').trim()).filter(Boolean));
+    let matched = 0;
+    pdfRecords.forEach(p => {
+        if (excelSet.has(String(p.orphan_id || '').trim())) matched++;
+    });
+    return { total: pdfRecords.length, matched, unmatched: pdfRecords.length - matched };
 }
 
 function setPdfMatchFilterMode(mode) {
@@ -4617,7 +4721,7 @@ function renderPdfMatchSidebar() {
                     <div class="chat-name">${escapeHTML(r.orphan_name || r.excel_name || '—')}</div>
                     <div class="chat-time">${r.matched ? `✓ ${escapeHTML(r.quarters)}` : '✕ Жок'}</div>
                 </div>
-                <div class="chat-preview">رقم اليتيم: ${escapeHTML(r.orphan_id)}${r.internal_no ? ` • Файл № ${escapeHTML(r.internal_no)}` : ''}</div>
+                <div class="chat-preview">رقم اليتيم: ${escapeHTML(r.orphan_id)}${r.internal_no ? ` • الرقم الداخلي: ${escapeHTML(r.internal_no)}` : ''}</div>
             </div>
         </div>
     `).join('');
@@ -4625,9 +4729,17 @@ function renderPdfMatchSidebar() {
 
 function renderPdfMatchWorkspace() {
     const org = curatorMode;
+    const maxQ = getQuarterCountForOrg(org);
     const res = computePdfVsArabicExcelMatches(org);
     const matchedCount = res.rows.filter(r => r.matched).length;
     const unmatchedCount = res.rows.length - matchedCount;
+
+    const qTabsHtml = `<div style="display:flex;gap:6px;padding:10px 16px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">
+        <button type="button" class="ws-btn ${__pdfMatchQuarterFilter === 'all' ? 'green' : 'slate'}" onclick="setPdfMatchQuarterFilter('all')">Баары (1–${maxQ})</button>
+        ${Array.from({ length: maxQ }, (_, i) => i + 1).map(q =>
+            `<button type="button" class="ws-btn ${Number(__pdfMatchQuarterFilter) === q ? 'green' : 'slate'}" onclick="setPdfMatchQuarterFilter(${q})">${q}-квартал</button>`
+        ).join('')}
+    </div>`;
 
     document.getElementById('mainHeaderAvatar').textContent = '✅';
     document.getElementById('mainTitle').textContent = `${getOrgLabel(org)} — Окшоштор (PDF رقم اليتيم = Арабча Excel رقم المشروع)`;
@@ -4636,6 +4748,7 @@ function renderPdfMatchWorkspace() {
     const area = document.getElementById('messageArea');
     if (!res.pdfCount || !res.excelCount) {
         area.innerHTML = `<div class="workspace-card">
+            ${qTabsHtml}
             <div class="welcome-box">
                 <div class="welcome-icon">🔗</div>
                 <h2>PDF менен Арабча Excelди салыштыруу</h2>
@@ -4666,12 +4779,13 @@ function renderPdfMatchWorkspace() {
         <td dir="rtl" style="text-align:right;font-family:'Cairo',Arial,sans-serif;font-weight:600;">${escapeHTML(r.orphan_name)}</td>
         <td>${escapeHTML(r.birth_date)}</td>
         <td style="font-weight:800;color:#008f72;">${escapeHTML(r.internal_no || '—')}</td>
-        <td>${escapeHTML(r.quarters || '—')}</td>
+        <td>${escapeHTML(r.pdf_quarter)} / ${escapeHTML(r.quarters || '—')}</td>
         <td>${escapeHTML(r.amount || '—')}</td>
         <td style="font-weight:700;color:${r.matched ? '#166534' : '#991b1b'};">${r.matched ? '✓ Туура келди' : '✕ Жок'}</td>
     </tr>`).join('');
 
     area.innerHTML = `<div class="workspace-card">
+        ${qTabsHtml}
         <div class="workspace-toolbar">
             <div class="workspace-toolbar-left">
                 <button type="button" class="ws-btn ${__pdfMatchFilterMode === 'matched' ? 'green' : 'slate'}" onclick="setPdfMatchFilterMode('matched')">✓ Окшоштор (${matchedCount})</button>
@@ -4722,13 +4836,13 @@ function exportPdfMatchToExcel() {
             r.orphan_name,
             r.birth_date,
             Number(r.internal_no) || r.internal_no,
-            r.quarters,
+            r.quarters || r.pdf_quarter,
             Number(r.amount) || r.amount,
             r.matched ? '✓ Туура келди' : '✕ Жок'
         ]);
     });
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols'] = [{ wch: 22 }, { wch: 36 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 16 }];
+    ws['!cols'] = [{ wch: 22 }, { wch: 36 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 12 }, { wch: 16 }];
     const wb = XLSX.utils.book_new();
     wb.Workbook = { Views: [{ RTL: true }] };
     XLSX.utils.book_append_sheet(wb, ws, 'Окшоштор');
