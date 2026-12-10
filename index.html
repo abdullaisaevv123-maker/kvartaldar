@@ -901,10 +901,11 @@ body.dark-mode .clean-table tfoot td.total-cell{background:#172554 !important;co
     z-index:20000;
     background:#f3efe6;
     display:flex;
-    align-items:center;
+    align-items:flex-start;
     justify-content:center;
-    padding:16px;
+    padding:14px;
     overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
 }
 .public-lookup-result{
     margin-top:18px;
@@ -1094,11 +1095,35 @@ body.dark-mode .clean-table tfoot td.total-cell{background:#172554 !important;co
 }
 .login-card{
     width:min(400px,100%);
+    margin:auto 0;
     background:#ffffff;
     border-radius:18px;
-    padding:32px 28px;
+    padding:24px 20px;
     box-shadow:0 12px 36px rgba(0,0,0,0.08);
     color:#111b21;
+}
+.login-actions-row{
+    display:flex;
+    gap:8px;
+    margin-top:6px;
+}
+.login-actions-row .login-submit-btn{
+    margin-top:0;
+    flex:1;
+}
+.login-clear-btn{
+    padding:13px 16px;
+    border:0;
+    border-radius:10px;
+    background:#e2e8f0;
+    color:#334155;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    flex-shrink:0;
+}
+.login-clear-btn:hover{
+    background:#cbd5e1;
 }
 .login-card h1{
     margin:0 0 4px;
@@ -1176,7 +1201,10 @@ body.dark-mode .clean-table tfoot td.total-cell{background:#172554 !important;co
             <label for="loginFileNumberInput">Файл №</label>
             <textarea id="loginFileNumberInput" rows="2" placeholder="Файл № жазыңыз (бир же бир нече)..." autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submitLoginForm();}"></textarea>
         </div>
-        <button type="button" class="login-submit-btn" onclick="submitLoginForm()">Кирүү / Текшерүү</button>
+        <div class="login-actions-row">
+            <button type="button" class="login-submit-btn" onclick="submitLoginForm()">Кирүү / Текшерүү</button>
+            <button type="button" class="login-clear-btn" onclick="clearPublicLookup()">✕ Тазалоо</button>
+        </div>
         <div id="loginErrorMsg" class="login-error-msg"></div>
         <div id="publicFileLookupResult" class="public-lookup-result" style="display:none;"></div>
     </div>
@@ -1762,7 +1790,6 @@ async function submitLoginForm() {
 
     const wantedNumbers = parseMultipleFileNumbers(inputVal);
     const getRecip = (it) => it ? `${it.recipient_name !== '—' ? it.recipient_name : ''} ${it.recipient_surname !== '—' ? it.recipient_surname : ''}`.trim() : '';
-    const hasDataFor = (it) => Boolean(it && ((it.child_name && it.child_name !== '—') || getRecip(it) || Number(it.total || 0) > 0));
     const pickKyrgyz = (a, b) => {
         const isKg = (s) => s && s !== '—' && /[А-Яа-яЁёӨөҮүҢң]/.test(s);
         if (isKg(a)) return a;
@@ -1772,14 +1799,17 @@ async function submitLoginForm() {
         return '';
     };
 
-    let anyWide = wantedNumbers.length > 1;
+    let anyWide = false;
     const cardsHtml = wantedNumbers.map(code => {
         const listAs = buildOrgOplataList('assafa', [code]);
         const listBz = buildOrgOplataList('beitzakat', [code]);
         const itemAs = listAs && listAs.length ? listAs[0] : null;
         const itemBz = listBz && listBz.length ? listBz[0] : null;
-        const hasAs = hasDataFor(itemAs);
-        const hasBz = hasDataFor(itemBz);
+
+        const asOwnTotal = Number(itemAs?.ownTotal || 0);
+        const bzOwnTotal = Number(itemBz?.ownTotal || 0);
+        const hasAs = Boolean(itemAs && asOwnTotal > 0);
+        const hasBz = Boolean(itemBz && bzOwnTotal > 0);
 
         if (!hasAs && !hasBz) {
             return `<div class="lookup-card" style="text-align:center;">
@@ -1808,7 +1838,7 @@ async function submitLoginForm() {
                     <span class="${val > 0 ? '' : 'empty'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</span>
                 </div>`;
             }).join('');
-            const grandTotal = Number(itemAs.total || 0) + Number(itemBz.total || 0);
+            const grandTotal = asOwnTotal + bzOwnTotal;
 
             return `<div class="lookup-card">
                 <div class="lookup-meta-tag">
@@ -1831,7 +1861,7 @@ async function submitLoginForm() {
                             ${asRows}
                             <div class="lookup-org-subtotal">
                                 <span>Жалпы:</span>
-                                <span>${formatMoney(itemAs.total)} сом</span>
+                                <span>${formatMoney(asOwnTotal)} сом</span>
                             </div>
                         </div>
                         <div class="lookup-org-col beitzakat">
@@ -1839,7 +1869,7 @@ async function submitLoginForm() {
                             ${bzRows}
                             <div class="lookup-org-subtotal">
                                 <span>Жалпы:</span>
-                                <span>${formatMoney(itemBz.total)} сом</span>
+                                <span>${formatMoney(bzOwnTotal)} сом</span>
                             </div>
                         </div>
                     </div>
@@ -1852,6 +1882,7 @@ async function submitLoginForm() {
         }
 
         const singleItem = hasAs ? itemAs : itemBz;
+        const singleOwnTotal = hasAs ? asOwnTotal : bzOwnTotal;
         const singleOrgName = hasAs ? 'Ас-Сафа' : 'Бейт-Закат';
         const singleMaxQ = hasAs ? 4 : 3;
         const qHtml = Array.from({ length: singleMaxQ }, (_, i) => i + 1).map(q => {
@@ -1881,7 +1912,7 @@ async function submitLoginForm() {
             </div>
             <div class="lookup-total-box">
                 <span class="lookup-total-label">Жалпы сумма</span>
-                <span class="lookup-total-val">${formatMoney(singleItem.total)} сом</span>
+                <span class="lookup-total-val">${formatMoney(singleOwnTotal)} сом</span>
             </div>
         </div>`;
     });
@@ -1890,6 +1921,18 @@ async function submitLoginForm() {
     if (resEl) {
         resEl.innerHTML = `<div class="lookup-cards-list">${cardsHtml.join('')}</div>`;
     }
+}
+
+function clearPublicLookup() {
+    const fnInp = document.getElementById('loginFileNumberInput');
+    if (fnInp) { fnInp.value = ''; fnInp.focus(); }
+    const errEl = document.getElementById('loginErrorMsg');
+    if (errEl) errEl.style.display = 'none';
+    const resEl = document.getElementById('publicFileLookupResult');
+    if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
+    const lc = document.querySelector('#loginScreenOverlay .login-card');
+    if (lc) lc.classList.remove('wide-lookup');
+    try { localStorage.removeItem('takrir_last_lookup_file_no'); } catch (e) {}
 }
 
 function logoutFromTakrir() {
