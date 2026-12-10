@@ -2773,6 +2773,7 @@ function setCuratorMode(mode) {
     const sel = document.getElementById('curatorSelect');
     if (sel) sel.value = curatorMode;
     activeProjectId = null;
+    oplataSearchResultRows = [];
     selectedProjectIds.clear();
     renderSelectionBar();
     updateTabCounters();
@@ -4328,7 +4329,6 @@ async function exportProjectToExcel(projId, usePassword = false) {
 let oplataSearchResultRows = [];
 
 function buildOrgOplataList(org, filterNumbers = null) {
-    const maxQ = getQuarterCountForOrg(org);
     const kafMap = buildKaffalaLookupMap(org);
     const fnToKaffala = new Map();
     const fnToChild = new Map();
@@ -4337,6 +4337,83 @@ function buildOrgOplataList(org, filterNumbers = null) {
         if (info.file_number && info.child_name && !fnToChild.has(info.file_number)) fnToChild.set(info.file_number, info.child_name);
     });
 
+    if (org === 'aszakat') {
+        const bothSet = getBothOrgsFileNumberSet();
+        const bzSums = { 1: new Map(), 2: new Map(), 3: new Map() };
+        const asSums = { 1: new Map(), 2: new Map(), 3: new Map(), 4: new Map() };
+        const qRecipientFallback = new Map();
+
+        for (let q = 1; q <= 3; q++) {
+            const qd = getQuarterData(q, 'beitzakat');
+            (qd.records || []).forEach(rec => {
+                const fn = String(rec.file_number || '').trim();
+                if (!fn || !bothSet.has(fn)) return;
+                bzSums[q].set(fn, (bzSums[q].get(fn) || 0) + Number(rec.amount || 0));
+                if (!qRecipientFallback.has(fn)) {
+                    qRecipientFallback.set(fn, {
+                        recipient_name: rec.recipient_name || '',
+                        recipient_surname: rec.recipient_surname || '',
+                        account: rec.account || ''
+                    });
+                }
+            });
+        }
+        for (let q = 1; q <= 4; q++) {
+            const qd = getQuarterData(q, 'assafa');
+            (qd.records || []).forEach(rec => {
+                const fn = String(rec.file_number || '').trim();
+                if (!fn || !bothSet.has(fn)) return;
+                asSums[q].set(fn, (asSums[q].get(fn) || 0) + Number(rec.amount || 0));
+                if (!qRecipientFallback.has(fn)) {
+                    qRecipientFallback.set(fn, {
+                        recipient_name: rec.recipient_name || '',
+                        recipient_surname: rec.recipient_surname || '',
+                        account: rec.account || ''
+                    });
+                }
+            });
+        }
+
+        let targetNumbers = [];
+        if (filterNumbers && filterNumbers.length > 0) {
+            targetNumbers = Array.from(new Set(filterNumbers.map(code => {
+                const kInfo = kafMap.get(code);
+                return (kInfo && kInfo.file_number) ? kInfo.file_number : code;
+            }))).filter(fn => bothSet.has(fn));
+        } else {
+            targetNumbers = Array.from(bothSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        }
+
+        return targetNumbers.map(fn => {
+            const fb = qRecipientFallback.get(fn) || {};
+            const bz = {
+                1: bzSums[1].get(fn) || 0,
+                2: bzSums[2].get(fn) || 0,
+                3: bzSums[3].get(fn) || 0
+            };
+            const as = {
+                1: asSums[1].get(fn) || 0,
+                2: asSums[2].get(fn) || 0,
+                3: asSums[3].get(fn) || 0,
+                4: asSums[4].get(fn) || 0
+            };
+            const total = bz[1] + bz[2] + bz[3] + as[1] + as[2] + as[3] + as[4];
+            return {
+                file_number: fn,
+                kaffala_no: fnToKaffala.get(fn) || '',
+                child_name: fnToChild.get(fn) || '—',
+                recipient_name: fb.recipient_name || '—',
+                recipient_surname: fb.recipient_surname || '—',
+                account: fb.account || '—',
+                beitzakat: bz,
+                assafa: as,
+                quarters: {},
+                total
+            };
+        });
+    }
+
+    const maxQ = getQuarterCountForOrg(org);
     const qSums = {};
     for (let q = 1; q <= maxQ; q++) qSums[q] = new Map();
 
@@ -4435,9 +4512,12 @@ function highlightOplataRow(fn) {
 
 function renderOplataWorkspace() {
     const org = curatorMode;
+    const isAszakat = org === 'aszakat';
     const maxQ = getQuarterCountForOrg(org);
     document.getElementById('mainHeaderAvatar').textContent = '💰';
-    document.getElementById('mainTitle').textContent = `${getOrgLabel(org)} — Оплата (1–${maxQ} квартал, ${takrirYear})`;
+    document.getElementById('mainTitle').textContent = isAszakat
+        ? `${getOrgLabel(org)} — Оплата (Бейт-Закат 1–3 • Ас-Сафа 1–4, ${takrirYear})`
+        : `${getOrgLabel(org)} — Оплата (1–${maxQ} квартал, ${takrirYear})`;
     document.getElementById('mainSubtitle').textContent = 'Бир же бир нече файл номерин (же رقم الكفالة) жазып кварталдар боюнча төлөмдү текшериңиз';
 
     const area = document.getElementById('messageArea');
@@ -4445,13 +4525,29 @@ function renderOplataWorkspace() {
     const rows = getFilteredOplataRows(org);
 
     const qHeaders = [];
-    for (let q = 1; q <= maxQ; q++) qHeaders.push(`<th>${q}-квартал</th>`);
+    if (isAszakat) {
+        for (let q = 1; q <= 3; q++) qHeaders.push(`<th>Бейт-Закат ${q}</th>`);
+        for (let q = 1; q <= 4; q++) qHeaders.push(`<th>Ас-Сафа ${q}</th>`);
+    } else {
+        for (let q = 1; q <= maxQ; q++) qHeaders.push(`<th>${q}-квартал</th>`);
+    }
 
     const rowsHtml = rows.slice(0, 1000).map((item, idx) => {
         const qCells = [];
-        for (let q = 1; q <= maxQ; q++) {
-            const val = item.quarters[q] || 0;
-            qCells.push(`<td class="${val > 0 ? 'amount-cell' : 'amount-zero'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</td>`);
+        if (isAszakat) {
+            for (let q = 1; q <= 3; q++) {
+                const val = (item.beitzakat && item.beitzakat[q]) || 0;
+                qCells.push(`<td class="${val > 0 ? 'amount-cell' : 'amount-zero'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</td>`);
+            }
+            for (let q = 1; q <= 4; q++) {
+                const val = (item.assafa && item.assafa[q]) || 0;
+                qCells.push(`<td class="${val > 0 ? 'amount-cell' : 'amount-zero'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</td>`);
+            }
+        } else {
+            for (let q = 1; q <= maxQ; q++) {
+                const val = (item.quarters && item.quarters[q]) || 0;
+                qCells.push(`<td class="${val > 0 ? 'amount-cell' : 'amount-zero'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</td>`);
+            }
         }
         return `<tr id="oplataRow_${escapeAttr(item.file_number)}">
             <td>${idx + 1}</td>
@@ -4487,7 +4583,7 @@ function renderOplataWorkspace() {
                         <th>Жалпы сумма</th>
                     </tr>
                 </thead>
-                <tbody>${rowsHtml.length ? rowsHtml : `<tr><td colspan="${6 + maxQ}" style="padding:32px;text-align:center;color:#667781;">Маалымат табылган жок</td></tr>`}</tbody>
+                <tbody>${rowsHtml.length ? rowsHtml : `<tr><td colspan="${6 + qHeaders.length}" style="padding:32px;text-align:center;color:#667781;">Маалымат табылган жок</td></tr>`}</tbody>
             </table>
         </div>
     </div>`;
@@ -4522,7 +4618,12 @@ function exportOplataExcel() {
             'Баланын аты': item.child_name,
             'Алуучу': `${item.recipient_name} ${item.recipient_surname}`.trim()
         };
-        for (let q = 1; q <= maxQ; q++) obj[`${q}-квартал`] = item.quarters[q] || 0;
+        if (org === 'aszakat') {
+            for (let q = 1; q <= 3; q++) obj[`Бейт-Закат ${q}`] = (item.beitzakat && item.beitzakat[q]) || 0;
+            for (let q = 1; q <= 4; q++) obj[`Ас-Сафа ${q}`] = (item.assafa && item.assafa[q]) || 0;
+        } else {
+            for (let q = 1; q <= maxQ; q++) obj[`${q}-квартал`] = (item.quarters && item.quarters[q]) || 0;
+        }
         obj['Жалпы сумма'] = item.total;
         return obj;
     });
