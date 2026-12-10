@@ -1084,9 +1084,13 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
             <label style="display:block;font-weight:700;font-size:13px;margin-bottom:5px;">👶 Балдардын «رقم الكفالة» же файл номерлери (бир нечени катары менен):</label>
             <textarea id="modalProjectChildrenInput" rows="4" placeholder="Мисалы: 7509 13853 18471 31152"></textarea>
         </div>
-        <div>
+        <div style="margin-bottom:12px;">
             <label style="display:block;font-weight:700;font-size:13px;margin-bottom:5px;">💰 Amount (сумма):</label>
             <input id="modalProjectAmountInput" type="text" placeholder="Мисалы: 11209 же 22417 (бош калтырсаңыз бош болот)" autocomplete="off">
+        </div>
+        <div>
+            <label style="display:block;font-weight:700;font-size:13px;margin-bottom:6px;">🏦 Счеттор кайсы кварталдан алынат:</label>
+            <div id="modalAccountQuarterSelector" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
         </div>
         <div class="modal-actions">
             <button type="button" class="btn-cancel" onclick="closeModal('newProjectModal')">Жокко чыгаруу</button>
@@ -2812,14 +2816,22 @@ function renderQuarterWorkspace() {
     const qList = [];
     for (let i = 1; i <= maxQ; i++) qList.push(i);
 
-    const quarterTabsBar = `<div style="display:flex;gap:6px;padding:10px 16px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">
-        ${qList.map(q => {
-            const info = getQuarterData(q, org);
-            const cnt = info.records?.length || 0;
-            return `<button type="button" class="ws-btn ${curQ === q ? 'green' : 'slate'}" onclick="selectQuarter(${q})">
-                ${q}-квартал ${cnt ? `(${cnt})` : ''}
-            </button>`;
-        }).join('')}
+    const accSourceQ = getAccountSourceQuarter(org);
+    const isThisQSelectedForAccounts = String(accSourceQ) === String(curQ);
+    const quarterTabsBar = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${qList.map(q => {
+                const info = getQuarterData(q, org);
+                const cnt = info.records?.length || 0;
+                const isSrc = String(accSourceQ) === String(q);
+                return `<button type="button" class="ws-btn ${curQ === q ? 'green' : 'slate'}" onclick="selectQuarter(${q})">
+                    ${isSrc ? '📌 ' : ''}${q}-квартал ${cnt ? `(${cnt})` : ''}
+                </button>`;
+            }).join('')}
+        </div>
+        <button type="button" class="ws-btn ${isThisQSelectedForAccounts ? 'emerald' : 'blue'}" style="font-size:12px;padding:7px 12px;" onclick="selectAccountSourceQuarter('${curQ}', false)">
+            ${isThisQSelectedForAccounts ? `✓ Счеттор ${curQ}-кварталдан алынууда` : `📌 Счетторду ${curQ}-кварталдан алуу`}
+        </button>
     </div>`;
 
     const admin = isAdminRole();
@@ -3364,6 +3376,92 @@ document.getElementById('kaffalaFileInput').addEventListener('change', async (e)
 /* =========================================================
    3. ПРОЕКТ (رقم الكفالة же файл № менен автоматтык тууралоо + Amount + Excel көчүрүү)
 ========================================================= */
+function accountSourceQuarterStorageKey(org = curatorMode) {
+    return `takrir_acc_source_q_${org}_${takrirYear}`;
+}
+
+function getAccountSourceQuarter(org = curatorMode) {
+    const raw = localStorage.getItem(accountSourceQuarterStorageKey(org)) || 'all';
+    if (raw === 'all') return 'all';
+    const n = Number(raw);
+    const maxQ = getQuarterCountForOrg(org);
+    if (n >= 1 && n <= maxQ) return String(n);
+    return 'all';
+}
+
+function getAccountSourceQuarterLabel(sourceQ = getAccountSourceQuarter(curatorMode)) {
+    return sourceQ === 'all' ? 'Баары (1–' + getQuarterCountForOrg(curatorMode) + ')' : `${sourceQ}-квартал`;
+}
+
+function renderModalAccountQuarterSelector() {
+    const box = document.getElementById('modalAccountQuarterSelector');
+    if (!box) return;
+    const org = curatorMode;
+    const maxQ = getQuarterCountForOrg(org);
+    const curSrc = getAccountSourceQuarter(org);
+    const opts = ['all', ...Array.from({ length: maxQ }, (_, i) => String(i + 1))];
+    box.innerHTML = opts.map(val => {
+        const active = String(curSrc) === val;
+        const label = val === 'all' ? 'Баары' : `${val}-квартал`;
+        return `<button type="button" class="ws-btn ${active ? 'green' : 'slate'}" style="padding:7px 12px;font-size:12px;" onclick="selectAccountSourceQuarter('${val}', false)">${active ? '✓ ' : ''}${label}</button>`;
+    }).join('');
+}
+
+function selectAccountSourceQuarter(qVal, recheckProjects = true) {
+    const org = curatorMode;
+    localStorage.setItem(accountSourceQuarterStorageKey(org), String(qVal));
+    renderModalAccountQuarterSelector();
+    if (recheckProjects) {
+        recheckProjectAccountsFromSelectedQuarter(activeProjectId, false);
+    }
+    if (fileFilter === 'excel') {
+        renderExcelQuartersSidebar();
+        renderQuarterWorkspace();
+    } else if (fileFilter === 'project') {
+        renderProjectWorkspace();
+    }
+    showToast(`🏦 Счеттор ${getAccountSourceQuarterLabel(String(qVal))} бөлүмүнөн алынат`);
+}
+
+function recheckProjectAccountsFromSelectedQuarter(projId = activeProjectId, showMsg = true) {
+    const org = curatorMode;
+    const sourceQ = getAccountSourceQuarter(org);
+    const qMap = buildQuarterInfoMap(org, sourceQ);
+    const projects = getSavedProjects(org);
+    if (!projects.length) return;
+
+    let updatedCount = 0;
+    const nextProjects = projects.map(p => {
+        if (projId && String(p.id) !== String(projId)) return p;
+        updatedCount++;
+        const nextItems = (p.items || []).map(it => {
+            const fn = String(it.internal_no || '').trim();
+            const qInfo = qMap.get(fn);
+            return {
+                ...it,
+                payment_account: qInfo ? (qInfo.payment_account || '') : '',
+                name: qInfo ? (qInfo.name || '') : '',
+                surname: qInfo ? (qInfo.surname || '') : ''
+            };
+        });
+        return { ...p, accountSourceQuarter: sourceQ, items: nextItems };
+    });
+
+    if (updatedCount > 0) {
+        if (isAdminRole()) {
+            saveSavedProjects(nextProjects, org);
+        } else {
+            // Non-admin view: update in-memory store so they can check accounts without overwriting cloud
+            const key = projectsStorageKey(org);
+            takrirStore.set(key, JSON.stringify(nextProjects));
+        }
+        renderProjectWorkspace();
+        if (showMsg) {
+            showToast(`✅ Счеттор ${getAccountSourceQuarterLabel(sourceQ)} боюнча текшерилди!`);
+        }
+    }
+}
+
 function openNewProjectModal() {
     const pInp = document.getElementById('modalProjectNumberInput');
     const cInp = document.getElementById('modalProjectChildrenInput');
@@ -3371,14 +3469,20 @@ function openNewProjectModal() {
     if (pInp) pInp.value = '';
     if (cInp) cInp.value = '';
     if (aInp) aInp.value = '';
+    renderModalAccountQuarterSelector();
     document.getElementById('newProjectModal').style.display = 'flex';
     setTimeout(() => pInp?.focus(), 60);
 }
 
-function buildQuarterInfoMap(org = curatorMode) {
+function buildQuarterInfoMap(org = curatorMode, sourceQuarter = null) {
     const map = new Map();
     const maxQ = getQuarterCountForOrg(org);
-    for (let q = 1; q <= maxQ; q++) {
+    const srcQ = sourceQuarter !== null ? String(sourceQuarter) : getAccountSourceQuarter(org);
+    const quartersToRead = (srcQ !== 'all' && Number(srcQ) >= 1 && Number(srcQ) <= maxQ)
+        ? [Number(srcQ)]
+        : Array.from({ length: maxQ }, (_, i) => i + 1);
+
+    for (const q of quartersToRead) {
         const qd = getQuarterData(q, org);
         (qd.records || []).forEach(rec => {
             const fn = String(rec.file_number || '').trim();
@@ -3394,9 +3498,9 @@ function buildQuarterInfoMap(org = curatorMode) {
     return map;
 }
 
-function resolveProjectChildrenFromNumbers(numbersList, org = curatorMode) {
+function resolveProjectChildrenFromNumbers(numbersList, org = curatorMode, sourceQuarter = null) {
     const kafMap = buildKaffalaLookupMap(org);
-    const qMap = buildQuarterInfoMap(org);
+    const qMap = buildQuarterInfoMap(org, sourceQuarter);
     const seenInternal = new Set();
     const out = [];
 
@@ -3686,6 +3790,15 @@ function renderProjectWorkspace() {
                 <span style="font-size:13px;color:#475569;">Балдар: <b>${items.length}</b></span>
                 <span style="font-size:13px;color:#008f72;font-weight:800;">💰 Жалпы сумма: ${formatMoney(projTotalSum)} сом</span>
                 ${admin ? `<input class="inline-edit-input" style="max-width:210px;" type="text" value="${escapeAttr(currentProj.defaultAmount || '')}" placeholder="Баарына бир Amount..." onchange="applyGlobalAmountToProject('${escapeAttr(currentProj.id)}', this.value)">` : ''}
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:4px;">
+                <span style="font-size:12px;font-weight:700;color:#334155;">🏦 Счеттор кайсы кварталдан алынат:</span>
+                ${['all', ...Array.from({ length: getQuarterCountForOrg(org) }, (_, i) => String(i + 1))].map(val => {
+                    const active = String(getAccountSourceQuarter(org)) === val;
+                    const label = val === 'all' ? 'Баары' : `${val}-квартал`;
+                    return `<button type="button" class="ws-btn ${active ? 'green' : 'slate'}" style="padding:5px 10px;font-size:12px;" onclick="selectAccountSourceQuarter('${val}', true)">${active ? '✓ ' : ''}${label}</button>`;
+                }).join('')}
+                <button type="button" class="ws-btn blue" style="padding:5px 10px;font-size:12px;" onclick="recheckProjectAccountsFromSelectedQuarter('${escapeAttr(currentProj.id)}', true)">🔄 Счетторду текшерүү</button>
             </div>
         </div>
         <div class="excel-grid-scroll">
