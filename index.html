@@ -784,6 +784,21 @@ body.dark-mode .cloud-sync-bar.error{background:#450a0a;color:#fca5a5;}
 .amount-cell{font-weight:700;color:#008f72;white-space:nowrap;}
 .amount-zero{color:#94a3b8;}
 .total-cell{font-weight:800;color:#1e3a8a;background:#eff6ff !important;white-space:nowrap;}
+.clean-table tfoot td{
+    position:sticky;
+    bottom:0;
+    z-index:3;
+    background:#ecfdf5;
+    color:#065f46;
+    font-weight:800;
+    border-top:2px solid #00a884;
+    border-bottom:0;
+    white-space:nowrap;
+}
+.clean-table tfoot td.total-cell{
+    background:#dbeafe !important;
+    color:#1e3a8a !important;
+}
 
 .inline-edit-input{
     width:100%;
@@ -815,6 +830,8 @@ body.dark-mode .filter-btn{background:#202c33!important;color:#aebac1!important}
 body.dark-mode .filter-btn.active{background:#00a884!important;color:#fff!important}
 body.dark-mode .clean-table th{background:#202c33;color:#e9edef;border-color:#33434d}
 body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a3942}
+body.dark-mode .clean-table tfoot td{background:#142e25;color:#6ee7b7;border-top-color:#00a884}
+body.dark-mode .clean-table tfoot td.total-cell{background:#172554 !important;color:#93c5fd !important}
 
 .toast{
     position:fixed;
@@ -886,7 +903,181 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
     display:flex;
     align-items:center;
     justify-content:center;
-    padding:20px;
+    padding:16px;
+    overflow-y:auto;
+}
+.public-lookup-result{
+    margin-top:18px;
+    border-top:1.5px solid #e2e8f0;
+    padding-top:16px;
+}
+.lookup-card{
+    background:#f8fafc;
+    border:1.5px solid #cbd5e1;
+    border-radius:14px;
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+.lookup-row{
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+}
+.lookup-label{
+    font-size:11.5px;
+    font-weight:700;
+    color:#64748b;
+    text-transform:uppercase;
+    letter-spacing:0.3px;
+}
+.lookup-child-name{
+    font-size:18px;
+    font-weight:800;
+    color:#111b21;
+    line-height:1.3;
+    word-break:break-word;
+}
+.lookup-recipient-name{
+    font-size:15px;
+    font-weight:700;
+    color:#334155;
+    line-height:1.3;
+    word-break:break-word;
+}
+.lookup-quarters-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:8px;
+    margin-top:2px;
+}
+.lookup-q-box{
+    background:#ffffff;
+    border:1px solid #e2e8f0;
+    border-radius:10px;
+    padding:9px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+}
+.lookup-q-title{
+    font-size:11.5px;
+    font-weight:700;
+    color:#64748b;
+}
+.lookup-q-val{
+    font-size:14px;
+    font-weight:800;
+    color:#008f72;
+}
+.lookup-q-val.empty{
+    color:#94a3b8;
+    font-weight:600;
+}
+.lookup-total-box{
+    background:#00796b;
+    color:#ffffff;
+    border-radius:12px;
+    padding:12px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    font-weight:800;
+}
+.lookup-total-label{
+    font-size:13px;
+    opacity:0.95;
+}
+.lookup-total-val{
+    font-size:18px;
+}
+.lookup-meta-tag{
+    font-size:12px;
+    color:#475569;
+    font-weight:700;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+}
+.login-card.wide-lookup{
+    width:min(620px,100%);
+    transition:width .2s ease;
+}
+.lookup-orgs-split{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+}
+.lookup-org-col{
+    background:#ffffff;
+    border:1.5px solid #cbd5e1;
+    border-radius:12px;
+    padding:10px;
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+}
+.lookup-org-col.assafa{
+    border-color:#99f6e4;
+    background:#f0fdfa;
+}
+.lookup-org-col.beitzakat{
+    border-color:#bfdbfe;
+    background:#eff6ff;
+}
+.lookup-org-header{
+    font-size:13px;
+    font-weight:800;
+    text-align:center;
+    padding-bottom:6px;
+    border-bottom:1px solid rgba(0,0,0,0.08);
+    color:#0f172a;
+}
+.lookup-org-col.assafa .lookup-org-header{color:#0f766e;}
+.lookup-org-col.beitzakat .lookup-org-header{color:#1d4ed8;}
+.lookup-org-q-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    font-size:12.5px;
+    padding:4px 6px;
+    background:#ffffff;
+    border-radius:7px;
+    border:1px solid #e2e8f0;
+}
+.lookup-org-q-row span:first-child{
+    color:#64748b;
+    font-weight:700;
+}
+.lookup-org-q-row span:last-child{
+    font-weight:800;
+    color:#008f72;
+}
+.lookup-org-q-row span.empty{
+    color:#94a3b8;
+    font-weight:600;
+}
+.lookup-org-subtotal{
+    margin-top:auto;
+    padding-top:6px;
+    border-top:1px dashed rgba(0,0,0,0.12);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-size:12.5px;
+    font-weight:800;
+    color:#1e293b;
+}
+@media(max-width:420px){
+    .lookup-orgs-split{gap:7px;}
+    .lookup-org-col{padding:8px;}
+    .lookup-org-q-row{font-size:11.5px;padding:4px 5px;}
+    .lookup-org-subtotal{font-size:11.5px;}
 }
 .login-card{
     width:min(400px,100%);
@@ -962,18 +1153,14 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
 
 <div id="loginScreenOverlay">
     <div class="login-card">
-        <h1>Ас-Сафаа</h1>
-        <p class="login-sub">Вход в панель</p>
-        <div class="login-field">
-            <label for="loginEmailInput">Email</label>
-            <input id="loginEmailInput" type="email" value="alsafa.aitam@gmail.com" placeholder="alsafa.aitam@gmail.com" autocomplete="username">
+        <h1>Ас-Сафа</h1>
+        <div class="login-field" style="margin-top:16px;">
+            <label for="loginFileNumberInput">Файл №</label>
+            <input id="loginFileNumberInput" type="text" placeholder="Файл № жазыңыз..." autocomplete="off" onkeydown="if(event.key==='Enter')submitLoginForm()">
         </div>
-        <div class="login-field">
-            <label for="loginPasswordInput">Пароль</label>
-            <input id="loginPasswordInput" type="password" placeholder="••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitLoginForm()">
-        </div>
-        <button type="button" class="login-submit-btn" onclick="submitLoginForm()">Войти</button>
+        <button type="button" class="login-submit-btn" onclick="submitLoginForm()">Кирүү / Текшерүү</button>
         <div id="loginErrorMsg" class="login-error-msg"></div>
+        <div id="publicFileLookupResult" class="public-lookup-result" style="display:none;"></div>
     </div>
 </div>
 
@@ -1452,6 +1639,16 @@ function getAllowedTabsForCurrentContext() {
 
 function applyRolePermissions() {
     const admin = isAdminRole();
+    if (!admin) {
+        curatorMode = 'assafa';
+        localStorage.setItem('takrir_curator_mode_v3', 'assafa');
+        fileFilter = 'oplata';
+    }
+    const curSel = document.getElementById('curatorSelect');
+    if (curSel) {
+        curSel.style.display = admin ? '' : 'none';
+        if (!admin) curSel.value = 'assafa';
+    }
     const allowed = getAllowedTabsForCurrentContext();
 
     document.querySelectorAll('#fileFilters .filter-btn').forEach(btn => {
@@ -1493,46 +1690,206 @@ function applyRolePermissions() {
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === fileFilter));
 }
 
-function submitLoginForm() {
-    const emailRaw = (document.getElementById('loginEmailInput')?.value || '').trim().toLowerCase();
-    const pwdRaw = (document.getElementById('loginPasswordInput')?.value || '').trim();
+let __publicCloudFetched = false;
+
+async function submitLoginForm() {
+    const inputVal = (document.getElementById('loginFileNumberInput')?.value || '').trim();
     const errEl = document.getElementById('loginErrorMsg');
+    const resEl = document.getElementById('publicFileLookupResult');
 
-    const validEmails = ['alsafa.aitam@gmail.com', 'assafa.aitam@gmail.com'];
-    if (!validEmails.includes(emailRaw)) {
-        if (errEl) { errEl.textContent = 'Email туура эмес.'; errEl.style.display = 'block'; }
-        return;
-    }
-
-    let role = null;
-    if (pwdRaw === '1245') role = 'admin';
-    else if (pwdRaw === '1246') role = 'user';
-    else {
-        if (errEl) { errEl.textContent = 'Пароль туура эмес.'; errEl.style.display = 'block'; }
+    if (!inputVal) {
+        if (errEl) { errEl.textContent = 'Файл № жазыңыз.'; errEl.style.display = 'block'; }
+        if (resEl) resEl.style.display = 'none';
         return;
     }
 
     if (errEl) errEl.style.display = 'none';
-    currentAuthRole = role;
-    try { sessionStorage.setItem('takrir_auth_role', role); } catch (e) {}
 
-    document.getElementById('loginScreenOverlay').style.display = 'none';
-    document.getElementById('qrSectionWrapper').style.display = 'flex';
-    applyRolePermissions();
-    setCuratorMode(curatorMode);
-    setFileFilter(fileFilter);
-    startCloudRealtimeSync();
+    const normVal = inputVal.toLowerCase();
+    if (normVal === '12451245' || normVal === '12461246') {
+        const role = normVal === '12451245' ? 'admin' : 'user';
+        currentAuthRole = role;
+        try {
+            localStorage.setItem('takrir_auth_role', role);
+            localStorage.removeItem('takrir_last_lookup_file_no');
+        } catch (e) {}
+
+        const lc = document.querySelector('#loginScreenOverlay .login-card'); if (lc) lc.classList.remove('wide-lookup');
+        if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
+        document.getElementById('loginScreenOverlay').style.display = 'none';
+        document.getElementById('qrSectionWrapper').style.display = 'flex';
+        if (role === 'user') {
+            curatorMode = 'assafa';
+            fileFilter = 'oplata';
+        }
+        applyRolePermissions();
+        setCuratorMode(role === 'user' ? 'assafa' : curatorMode);
+        setFileFilter(role === 'user' ? 'oplata' : fileFilter);
+        startCloudRealtimeSync();
+        return;
+    }
+
+    // Каалаган файл номерин жазганда телефондон көрүүгө ыңгайлуу жыйынтык чыгаруу (Ас-Сафа + Бейт-Закат)
+    try { localStorage.setItem('takrir_last_lookup_file_no', inputVal); } catch (e) {}
+    const loginCard = document.querySelector('#loginScreenOverlay .login-card');
+    if (resEl) {
+        resEl.style.display = 'block';
+        resEl.innerHTML = '<div style="text-align:center;color:#475569;font-size:14px;font-weight:700;padding:12px;">⏳ Маалымат изделүүдө...</div>';
+    }
+
+    if (!__publicCloudFetched) {
+        await pullAllDataFromCloud(false);
+        __publicCloudFetched = true;
+    }
+
+    const listAs = buildOrgOplataList('assafa', [inputVal]);
+    const listBz = buildOrgOplataList('beitzakat', [inputVal]);
+    const itemAs = listAs && listAs.length ? listAs[0] : null;
+    const itemBz = listBz && listBz.length ? listBz[0] : null;
+
+    const getRecip = (it) => it ? `${it.recipient_name !== '—' ? it.recipient_name : ''} ${it.recipient_surname !== '—' ? it.recipient_surname : ''}`.trim() : '';
+    const hasDataFor = (it) => Boolean(it && ((it.child_name && it.child_name !== '—') || getRecip(it) || Number(it.total || 0) > 0));
+
+    const hasAs = hasDataFor(itemAs);
+    const hasBz = hasDataFor(itemBz);
+
+    if (!hasAs && !hasBz) {
+        if (loginCard) loginCard.classList.remove('wide-lookup');
+        if (resEl) {
+            resEl.innerHTML = `<div class="lookup-card" style="text-align:center;color:#dc2626;font-weight:700;">«${escapeHTML(inputVal)}» файл номери боюнча маалымат табылган жок.</div>`;
+        }
+        return;
+    }
+
+    const pickKyrgyz = (a, b) => {
+        const isKg = (s) => s && s !== '—' && /[А-Яа-яЁёӨөҮүҢң]/.test(s);
+        if (isKg(a)) return a;
+        if (isKg(b)) return b;
+        if (a && a !== '—') return a;
+        if (b && b !== '—') return b;
+        return '';
+    };
+
+    const childName = pickKyrgyz(itemAs?.child_name, itemBz?.child_name);
+    const fullRecipient = getRecip(itemAs) || getRecip(itemBz);
+    const displayFileNo = (itemAs?.file_number || itemBz?.file_number || inputVal);
+
+    if (hasAs && hasBz) {
+        if (loginCard) loginCard.classList.add('wide-lookup');
+        const asRows = [1, 2, 3, 4].map(q => {
+            const val = (itemAs.quarters && itemAs.quarters[q]) || 0;
+            return `<div class="lookup-org-q-row">
+                <span>${q}-кв</span>
+                <span class="${val > 0 ? '' : 'empty'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</span>
+            </div>`;
+        }).join('');
+        const bzRows = [1, 2, 3].map(q => {
+            const val = (itemBz.quarters && itemBz.quarters[q]) || 0;
+            return `<div class="lookup-org-q-row">
+                <span>${q}-кв</span>
+                <span class="${val > 0 ? '' : 'empty'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</span>
+            </div>`;
+        }).join('');
+        const grandTotal = Number(itemAs.total || 0) + Number(itemBz.total || 0);
+
+        if (resEl) {
+            resEl.innerHTML = `<div class="lookup-card">
+                <div class="lookup-meta-tag">
+                    <span>Файл №: <b>${escapeHTML(displayFileNo)}</b></span>
+                    <span>Ас-Сафа + Бейт-Закат • ${takrirYear}</span>
+                </div>
+                <div class="lookup-row">
+                    <div class="lookup-label">Баланын аты-жөнү</div>
+                    <div class="lookup-child-name">${escapeHTML(childName || 'Маалымат жок')}</div>
+                </div>
+                <div class="lookup-row">
+                    <div class="lookup-label">Алуучунун аты-жөнү</div>
+                    <div class="lookup-recipient-name">${escapeHTML(fullRecipient || 'Маалымат жок')}</div>
+                </div>
+                <div class="lookup-row">
+                    <div class="lookup-label">Кварталдар (Ас-Сафа / Бейт-Закат)</div>
+                    <div class="lookup-orgs-split">
+                        <div class="lookup-org-col assafa">
+                            <div class="lookup-org-header">Ас-Сафа</div>
+                            ${asRows}
+                            <div class="lookup-org-subtotal">
+                                <span>Жалпы:</span>
+                                <span>${formatMoney(itemAs.total)} сом</span>
+                            </div>
+                        </div>
+                        <div class="lookup-org-col beitzakat">
+                            <div class="lookup-org-header">Бейт-Закат</div>
+                            ${bzRows}
+                            <div class="lookup-org-subtotal">
+                                <span>Жалпы:</span>
+                                <span>${formatMoney(itemBz.total)} сом</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="lookup-total-box">
+                    <span class="lookup-total-label">Жалпы сумма (эки жактан)</span>
+                    <span class="lookup-total-val">${formatMoney(grandTotal)} сом</span>
+                </div>
+            </div>`;
+        }
+        return;
+    }
+
+    if (loginCard) loginCard.classList.remove('wide-lookup');
+    const singleItem = hasAs ? itemAs : itemBz;
+    const singleOrgName = hasAs ? 'Ас-Сафа' : 'Бейт-Закат';
+    const singleMaxQ = hasAs ? 4 : 3;
+    const qHtml = Array.from({ length: singleMaxQ }, (_, i) => i + 1).map(q => {
+        const val = (singleItem.quarters && singleItem.quarters[q]) || 0;
+        return `<div class="lookup-q-box">
+            <div class="lookup-q-title">${q}-квартал</div>
+            <div class="lookup-q-val ${val > 0 ? '' : 'empty'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</div>
+        </div>`;
+    }).join('');
+
+    if (resEl) {
+        resEl.innerHTML = `<div class="lookup-card">
+            <div class="lookup-meta-tag">
+                <span>Файл №: <b>${escapeHTML(displayFileNo)}</b></span>
+                <span>${singleOrgName} • ${takrirYear}</span>
+            </div>
+            <div class="lookup-row">
+                <div class="lookup-label">Баланын аты-жөнү</div>
+                <div class="lookup-child-name">${escapeHTML(childName || 'Маалымат жок')}</div>
+            </div>
+            <div class="lookup-row">
+                <div class="lookup-label">Алуучунун аты-жөнү</div>
+                <div class="lookup-recipient-name">${escapeHTML(fullRecipient || 'Маалымат жок')}</div>
+            </div>
+            <div class="lookup-row">
+                <div class="lookup-label">Кварталдар</div>
+                <div class="lookup-quarters-grid">${qHtml}</div>
+            </div>
+            <div class="lookup-total-box">
+                <span class="lookup-total-label">Жалпы сумма</span>
+                <span class="lookup-total-val">${formatMoney(singleItem.total)} сом</span>
+            </div>
+        </div>`;
+    }
 }
 
 function logoutFromTakrir() {
     closeMoreMenu();
     if (typeof stopCloudRealtimeSync === 'function') stopCloudRealtimeSync();
     currentAuthRole = null;
-    try { sessionStorage.removeItem('takrir_auth_role'); } catch (e) {}
-    const pwdInp = document.getElementById('loginPasswordInput');
-    if (pwdInp) pwdInp.value = '';
+    try {
+        localStorage.removeItem('takrir_auth_role');
+        localStorage.removeItem('takrir_last_lookup_file_no');
+        sessionStorage.removeItem('takrir_auth_role');
+    } catch (e) {}
+    const fnInp = document.getElementById('loginFileNumberInput');
+    if (fnInp) fnInp.value = '';
     const errEl = document.getElementById('loginErrorMsg');
     if (errEl) errEl.style.display = 'none';
+    const resEl = document.getElementById('publicFileLookupResult');
+    const lc = document.querySelector('#loginScreenOverlay .login-card'); if (lc) lc.classList.remove('wide-lookup');
+        if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
     document.getElementById('qrSectionWrapper').style.display = 'none';
     document.getElementById('loginScreenOverlay').style.display = 'flex';
 }
@@ -2731,6 +3088,7 @@ function parseQuarterWorkbook(wb, fileName, quarterNum) {
     const idxDate = findHeaderIndex(headers, ['payment date', 'дата', 'date']);
     const idxName = findHeaderIndex(headers, ['name', 'имя получателя', 'имя']);
     const idxSurname = findHeaderIndex(headers, ['surname', 'фамилия получателя', 'фамилия']);
+    const idxChild = findHeaderIndex(headers, ['ф. и. о ребенка', 'ф.и.о ребенка', 'фио ребенка', 'баланын аты', 'баланын аты-жөнү', 'имя ребенка', 'ребенок']);
     const idxAccount = findHeaderIndex(headers, ['payment account', 'банковский счет', 'счет']);
 
     if (idxInternal === -1 || idxAmount === -1) {
@@ -2755,6 +3113,7 @@ function parseQuarterWorkbook(wb, fileName, quarterNum) {
         const pDate = idxDate >= 0 ? String(row[idxDate] ?? '').trim() : '';
         const rName = idxName >= 0 ? String(row[idxName] ?? '').trim() : '';
         const rSurname = idxSurname >= 0 ? String(row[idxSurname] ?? '').trim() : '';
+        const cName = idxChild >= 0 ? String(row[idxChild] ?? '').trim() : '';
         const pAcc = idxAccount >= 0 ? String(row[idxAccount] ?? '').trim() : '';
 
         totalAmount += amt;
@@ -2765,6 +3124,7 @@ function parseQuarterWorkbook(wb, fileName, quarterNum) {
             payment_date: pDate,
             recipient_name: rName,
             recipient_surname: rSurname,
+            child_name: cName,
             account: pAcc
         });
         tableRows.push(row.map(v => String(v ?? '').trim()));
@@ -2784,6 +3144,7 @@ function parseQuarterWorkbook(wb, fileName, quarterNum) {
 
 
 function setCuratorMode(mode) {
+    if (!isAdminRole()) mode = 'assafa';
     curatorMode = ['assafa', 'beitzakat', 'aszakat'].includes(mode) ? mode : 'assafa';
     localStorage.setItem('takrir_curator_mode_v3', curatorMode);
     const sel = document.getElementById('curatorSelect');
@@ -3265,7 +3626,8 @@ function parseKaffalaWorkbook(wb, fileName) {
 
     const idxKaffala = findHeaderIndex(headers, ['رقم المشروع / الكفالة', 'رقم المشروع', 'رقم الكفالة', 'كفالة', 'рокму каффаала', 'kaffala']);
     const idxInternal = findHeaderIndex(headers, ['الرقم الداخلي', 'داخلي', 'рокму даахил', 'файл №', '№ и т', 'internal no']);
-    const idxChild = findHeaderIndex(headers, ['اسم المكفول', 'اسم المشروع', 'مكفول', 'ф. и. о ребенка', 'баланын аты']);
+    const idxChildKg = findHeaderIndex(headers, ['ф. и. о ребенка', 'ф.и.о ребенка', 'фио ребенка', 'баланын аты', 'баланын аты-жөнү', 'имя ребенка']);
+    const idxChild = idxChildKg >= 0 ? idxChildKg : findHeaderIndex(headers, ['اسم المكفول', 'اسم المشروع', 'مكفول']);
     const idxSponsor = findHeaderIndex(headers, ['اسم الكافل', 'كافل', 'кафил']);
     const idxCurator = findHeaderIndex(headers, ['куратор', 'куратор ', 'المشرف']);
     const idxGender = findHeaderIndex(headers, ['الجنس', 'جنس']);
@@ -4418,7 +4780,7 @@ function buildOrgOplataList(org, filterNumbers = null) {
             return {
                 file_number: fn,
                 kaffala_no: fnToKaffala.get(fn) || '',
-                child_name: fnToChild.get(fn) || '—',
+                child_name: (fb.child_name && /[А-Яа-яЁёӨөҮүҢң]/.test(fb.child_name)) ? fb.child_name : (fnToChild.get(fn) || fb.child_name || '—'),
                 recipient_name: fb.recipient_name || '—',
                 recipient_surname: fb.recipient_surname || '—',
                 account: fb.account || '—',
@@ -4448,8 +4810,11 @@ function buildOrgOplataList(org, filterNumbers = null) {
                 qRecipientFallback.set(fn, {
                     recipient_name: rec.recipient_name || '',
                     recipient_surname: rec.recipient_surname || '',
+                    child_name: rec.child_name || '',
                     account: rec.account || ''
                 });
+            } else if (rec.child_name && !qRecipientFallback.get(fn).child_name) {
+                qRecipientFallback.get(fn).child_name = rec.child_name;
             }
         });
     }
@@ -4476,7 +4841,7 @@ function buildOrgOplataList(org, filterNumbers = null) {
         return {
             file_number: fn,
             kaffala_no: fnToKaffala.get(fn) || '',
-            child_name: fnToChild.get(fn) || '—',
+            child_name: (fb.child_name && /[А-Яа-яЁёӨөҮүҢң]/.test(fb.child_name)) ? fb.child_name : (fnToChild.get(fn) || fb.child_name || '—'),
             recipient_name: fb.recipient_name || '—',
             recipient_surname: fb.recipient_surname || '—',
             account: fb.account || '—',
@@ -4577,6 +4942,44 @@ function renderOplataWorkspace() {
         </tr>`;
     }).join('');
 
+    let tfootHtml = '';
+    if (rows.length > 0) {
+        let grandTotal = 0;
+        const tfootCells = [];
+        if (isAszakat) {
+            const bzTotals = { 1: 0, 2: 0, 3: 0 };
+            const asTotals = { 1: 0, 2: 0, 3: 0, 4: 0 };
+            rows.forEach(item => {
+                for (let q = 1; q <= 3; q++) bzTotals[q] += Number((item.beitzakat && item.beitzakat[q]) || 0);
+                for (let q = 1; q <= 4; q++) asTotals[q] += Number((item.assafa && item.assafa[q]) || 0);
+                grandTotal += Number(item.total || 0);
+            });
+            for (let q = 1; q <= 3; q++) {
+                tfootCells.push(`<td>${bzTotals[q] > 0 ? formatMoney(bzTotals[q]) + ' сом' : '—'}</td>`);
+            }
+            for (let q = 1; q <= 4; q++) {
+                tfootCells.push(`<td>${asTotals[q] > 0 ? formatMoney(asTotals[q]) + ' сом' : '—'}</td>`);
+            }
+        } else {
+            const qTotals = {};
+            for (let q = 1; q <= maxQ; q++) qTotals[q] = 0;
+            rows.forEach(item => {
+                for (let q = 1; q <= maxQ; q++) qTotals[q] += Number((item.quarters && item.quarters[q]) || 0);
+                grandTotal += Number(item.total || 0);
+            });
+            for (let q = 1; q <= maxQ; q++) {
+                tfootCells.push(`<td>${qTotals[q] > 0 ? formatMoney(qTotals[q]) + ' сом' : '—'}</td>`);
+            }
+        }
+        tfootHtml = `<tfoot>
+            <tr>
+                <td colspan="5">Жалпы сумма (${rows.length} бала)</td>
+                ${tfootCells.join('')}
+                <td class="total-cell">${formatMoney(grandTotal)} сом</td>
+            </tr>
+        </tfoot>`;
+    }
+
     area.innerHTML = `<div class="workspace-card">
         <div class="multi-search-panel">
             <label style="font-weight:700;font-size:13px;color:#1e293b;">🔎 Бир баланын же бир нече баланын файл номерин жазып издеңиз:</label>
@@ -4601,6 +5004,7 @@ function renderOplataWorkspace() {
                     </tr>
                 </thead>
                 <tbody>${rowsHtml.length ? rowsHtml : `<tr><td colspan="${6 + qHeaders.length}" style="padding:32px;text-align:center;color:#667781;">Маалымат табылган жок</td></tr>`}</tbody>
+                ${tfootHtml}
             </table>
         </div>
     </div>`;
@@ -4644,6 +5048,21 @@ function exportOplataExcel() {
         obj['Жалпы сумма'] = item.total;
         return obj;
     });
+    const totalRow = {
+        '№': '',
+        'Файл №': '',
+        'رقم الكفالة': '',
+        'Баланын аты': `Жалпы сумма (${rows.length} бала)`,
+        'Алуучу': ''
+    };
+    if (org === 'aszakat') {
+        for (let q = 1; q <= 3; q++) totalRow[`Бейт-Закат ${q}`] = rows.reduce((s, it) => s + Number((it.beitzakat && it.beitzakat[q]) || 0), 0);
+        for (let q = 1; q <= 4; q++) totalRow[`Ас-Сафа ${q}`] = rows.reduce((s, it) => s + Number((it.assafa && it.assafa[q]) || 0), 0);
+    } else {
+        for (let q = 1; q <= maxQ; q++) totalRow[`${q}-квартал`] = rows.reduce((s, it) => s + Number((it.quarters && it.quarters[q]) || 0), 0);
+    }
+    totalRow['Жалпы сумма'] = rows.reduce((s, it) => s + Number(it.total || 0), 0);
+    exportData.push(totalRow);
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Оплата');
@@ -5455,13 +5874,14 @@ function applyFirestoreSnapshotDocs(docsById) {
     if (!__didAutoSelectCloudContext) {
         __didAutoSelectCloudContext = true;
         if (!currentOrgHasAnyData(curatorMode)) {
-            const avail = findPopulatedCloudContexts();
+            const availAll = findPopulatedCloudContexts();
+            const avail = isAdminRole() ? availAll : availAll.filter(c => c.org === 'assafa');
             if (avail.length > 0) {
                 takrirYear = avail[0].year;
                 localStorage.setItem('takrir_year', String(takrirYear));
                 const yearEl = document.getElementById('userYear');
                 if (yearEl) yearEl.textContent = String(takrirYear);
-                curatorMode = avail[0].org;
+                curatorMode = isAdminRole() ? avail[0].org : 'assafa';
                 localStorage.setItem('takrir_curator_mode_v3', curatorMode);
                 const sel = document.getElementById('curatorSelect');
                 if (sel) sel.value = curatorMode;
@@ -5635,7 +6055,7 @@ document.addEventListener("DOMContentLoaded", async function() {
         onSearchFieldChange();
     }
     let savedRole = null;
-    try { savedRole = sessionStorage.getItem('takrir_auth_role'); } catch (e) {}
+    try { savedRole = localStorage.getItem('takrir_auth_role') || sessionStorage.getItem('takrir_auth_role'); } catch (e) {}
     pushAppHistoryGuard();
     if (savedRole === 'admin' || savedRole === 'user') {
         currentAuthRole = savedRole;
@@ -5648,6 +6068,22 @@ document.addEventListener("DOMContentLoaded", async function() {
     } else {
         document.getElementById('loginScreenOverlay').style.display = 'flex';
         document.getElementById('qrSectionWrapper').style.display = 'none';
+        let savedLookupNo = '';
+        try { savedLookupNo = (localStorage.getItem('takrir_last_lookup_file_no') || '').trim(); } catch (e) {}
+        if (savedLookupNo) {
+            const fnInp = document.getElementById('loginFileNumberInput');
+            if (fnInp) fnInp.value = savedLookupNo;
+        }
+        pullAllDataFromCloud(false).then(() => {
+            __publicCloudFetched = true;
+            if (savedLookupNo && !currentAuthRole) {
+                submitLoginForm();
+            }
+        }).catch(() => {
+            if (savedLookupNo && !currentAuthRole) {
+                submitLoginForm();
+            }
+        });
     }
 });
 </script>
