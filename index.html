@@ -1017,6 +1017,314 @@ body.dark-mode .clean-table tfoot td.total-cell{background:#172554 !important;co
     flex-direction:column;
     gap:14px;
 }
+#publicCabinetOverlay{
+    position:fixed;
+    inset:0;
+    z-index:20500;
+    background:#f3efe6;
+    color:#111b21;
+    display:none;
+    flex-direction:column;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+}
+.cab-container{
+    width:min(540px,100%);
+    margin:0 auto;
+    padding:14px 16px 36px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+}
+.cab-topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:4px 0;
+}
+.cab-brand{
+    font-size:18px;
+    font-weight:800;
+    color:#111b21;
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+.cab-back-btn{
+    border:1.5px solid #cbd5e1;
+    background:#ffffff;
+    color:#111b21;
+    border-radius:10px;
+    padding:8px 13px;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.04);
+}
+.cab-back-btn:hover{
+    background:#f8fafc;
+}
+.cab-profile-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:4px 2px;
+}
+.cab-avatar{
+    width:46px;
+    height:46px;
+    min-width:46px;
+    border-radius:50%;
+    background:#00796b;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:20px;
+    font-weight:800;
+    color:#ffffff;
+}
+.cab-recipient-name{
+    font-size:20px;
+    font-weight:800;
+    color:#111b21;
+    line-height:1.25;
+    word-break:break-word;
+}
+.cab-bonus-card{
+    background:#ffffff;
+    border:1px solid #e2e8f0;
+    border-radius:16px;
+    padding:14px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    box-shadow:0 4px 14px rgba(0,0,0,0.05);
+}
+.cab-bonus-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+}
+.cab-bonus-left{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+.cab-yellow-circle{
+    width:38px;
+    height:38px;
+    min-width:38px;
+    border-radius:50%;
+    background:#fef08a;
+    color:#854d0e;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:18px;
+    font-weight:900;
+}
+.cab-bonus-title{
+    font-size:16px;
+    font-weight:700;
+    color:#111b21;
+}
+.cab-green-count{
+    min-width:32px;
+    height:32px;
+    padding:0 10px;
+    border-radius:16px;
+    background:#00796b;
+    color:#ffffff;
+    font-size:14px;
+    font-weight:800;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+}
+.cab-children-pills{
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+}
+.cab-child-pill{
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    border-radius:11px;
+    padding:9px 12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    cursor:pointer;
+}
+.cab-child-pill:hover{
+    border-color:#00796b;
+    background:#f0fdfa;
+}
+.cab-child-pill-fn{
+    font-size:14px;
+    font-weight:800;
+    color:#00796b;
+    white-space:nowrap;
+}
+.cab-child-pill-name{
+    font-size:14px;
+    font-weight:600;
+    color:#1e293b;
+    flex:1;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+.cab-child-pill-sum{
+    font-size:13px;
+    font-weight:800;
+    color:#008f72;
+    white-space:nowrap;
+}
+.cab-section-title{
+    font-size:20px;
+    font-weight:800;
+    color:#111b21;
+    margin:4px 2px 0;
+}
+.cab-child-card{
+    background:#ffffff;
+    border:1px solid #e2e8f0;
+    border-radius:16px;
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    box-shadow:0 4px 14px rgba(0,0,0,0.05);
+}
+.cab-child-card-top{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    padding-bottom:10px;
+    border-bottom:1px solid #e2e8f0;
+}
+.cab-fn-badge{
+    font-size:20px;
+    font-weight:900;
+    color:#00796b;
+    white-space:nowrap;
+}
+.cab-child-fullname{
+    font-size:17px;
+    font-weight:800;
+    color:#111b21;
+    flex:1;
+    min-width:140px;
+    word-break:break-word;
+}
+.cab-dark-q-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+}
+.cab-dark-q-box{
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    border-radius:10px;
+    padding:9px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+}
+.cab-dark-q-lbl{
+    font-size:11.5px;
+    font-weight:700;
+    color:#64748b;
+}
+.cab-dark-q-val{
+    font-size:14px;
+    font-weight:800;
+    color:#008f72;
+}
+.cab-dark-q-val.empty{
+    color:#94a3b8;
+    font-weight:600;
+}
+.cab-dark-split{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+}
+.cab-dark-org{
+    background:#f8fafc;
+    border:1.5px solid #cbd5e1;
+    border-radius:12px;
+    padding:10px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+}
+.cab-dark-org.assafa{border-color:#99f6e4;background:#f0fdfa;}
+.cab-dark-org.beitzakat{border-color:#bfdbfe;background:#eff6ff;}
+.cab-dark-org-title{
+    font-size:13px;
+    font-weight:800;
+    text-align:center;
+    padding-bottom:5px;
+    border-bottom:1px solid rgba(0,0,0,0.08);
+}
+.cab-dark-org.assafa .cab-dark-org-title{color:#0f766e;}
+.cab-dark-org.beitzakat .cab-dark-org-title{color:#1d4ed8;}
+.cab-dark-org-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:12.5px;
+    color:#334155;
+    background:#ffffff;
+    padding:4px 6px;
+    border-radius:6px;
+    border:1px solid #e2e8f0;
+}
+.cab-dark-org-row span:last-child{font-weight:800;color:#008f72;}
+.cab-dark-org-row span.empty{color:#94a3b8;font-weight:600;}
+.cab-dark-org-sub{
+    margin-top:auto;
+    padding-top:6px;
+    border-top:1px dashed rgba(0,0,0,0.12);
+    display:flex;
+    justify-content:space-between;
+    font-size:12.5px;
+    font-weight:800;
+    color:#1e293b;
+}
+.cab-child-total{
+    background:#00796b;
+    color:#ffffff;
+    border-radius:11px;
+    padding:11px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-weight:800;
+    font-size:15px;
+}
+.cab-grand-total{
+    background:#065f46;
+    color:#ffffff;
+    border-radius:14px;
+    padding:14px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-weight:900;
+    font-size:16px;
+    box-shadow:0 4px 14px rgba(0,121,107,0.22);
+}
 .login-card.wide-lookup{
     width:min(620px,100%);
     transition:width .2s ease;
@@ -1199,15 +1507,16 @@ body.dark-mode .clean-table tfoot td.total-cell{background:#172554 !important;co
         <h1>Ас-Сафа</h1>
         <div class="login-field" style="margin-top:16px;">
             <label for="loginFileNumberInput">Файл №</label>
-            <textarea id="loginFileNumberInput" rows="2" placeholder="Файл № жазыңыз (бир же бир нече)..." autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submitLoginForm();}"></textarea>
+            <input id="loginFileNumberInput" type="text" placeholder="Файл № жазыңыз..." autocomplete="off" onkeydown="if(event.key==='Enter')submitLoginForm()">
         </div>
-        <div class="login-actions-row">
-            <button type="button" class="login-submit-btn" onclick="submitLoginForm()">Кирүү / Текшерүү</button>
-            <button type="button" class="login-clear-btn" onclick="clearPublicLookup()">✕ Тазалоо</button>
-        </div>
+        <button type="button" class="login-submit-btn" onclick="submitLoginForm()">Кирүү</button>
         <div id="loginErrorMsg" class="login-error-msg"></div>
         <div id="publicFileLookupResult" class="public-lookup-result" style="display:none;"></div>
     </div>
+</div>
+
+<div id="publicCabinetOverlay">
+    <div class="cab-container" id="publicCabinetContainer"></div>
 </div>
 
 <div id="qrSectionWrapper" style="display:none;">
@@ -1788,7 +2097,73 @@ async function submitLoginForm() {
         __publicCloudFetched = true;
     }
 
-    const wantedNumbers = parseMultipleFileNumbers(inputVal);
+    const wantedNumbers = [inputVal];
+    const expandedFns = collectSiblingFileNumbersForCodes(wantedNumbers);
+    renderPublicCabinetView(expandedFns, wantedNumbers);
+}
+
+function collectSiblingFileNumbersForCodes(codes) {
+    const allRecs = [];
+    for (let q = 1; q <= 4; q++) {
+        (getQuarterData(q, 'assafa').records || []).forEach(r => allRecs.push(r));
+    }
+    for (let q = 1; q <= 3; q++) {
+        (getQuarterData(q, 'beitzakat').records || []).forEach(r => allRecs.push(r));
+    }
+
+    const kafAs = buildKaffalaLookupMap('assafa');
+    const kafBz = buildKaffalaLookupMap('beitzakat');
+
+    const resultSet = new Set();
+    const cleanAcc = (a) => {
+        const s = String(a || '').trim();
+        return (!s || s === '—' || s === '-') ? '' : s;
+    };
+    const cleanRecip = (r) => `${r.recipient_name || ''} ${r.recipient_surname || ''}`.trim().toLowerCase().replace(/\s+/g, ' ');
+
+    codes.forEach(rawCode => {
+        const kHit = kafAs.get(rawCode) || kafBz.get(rawCode);
+        const fn = (kHit && kHit.file_number) ? String(kHit.file_number).trim() : String(rawCode).trim();
+        if (!fn) return;
+        resultSet.add(fn);
+
+        const matchingRecs = allRecs.filter(r => String(r.file_number || '').trim() === fn);
+        const accounts = new Set(matchingRecs.map(r => cleanAcc(r.account)).filter(Boolean));
+        const recips = new Set(matchingRecs.map(cleanRecip).filter(Boolean));
+
+        if (accounts.size > 0) {
+            allRecs.forEach(r => {
+                const rAcc = cleanAcc(r.account);
+                const rFn = String(r.file_number || '').trim();
+                if (rFn && rAcc && accounts.has(rAcc)) {
+                    resultSet.add(rFn);
+                }
+            });
+        } else if (recips.size > 0) {
+            allRecs.forEach(r => {
+                const rRec = cleanRecip(r);
+                const rFn = String(r.file_number || '').trim();
+                if (rFn && rRec && recips.has(rRec)) {
+                    resultSet.add(rFn);
+                }
+            });
+        }
+    });
+
+    return Array.from(resultSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+function closePublicCabinetView() {
+    const cab = document.getElementById('publicCabinetOverlay');
+    if (cab) cab.style.display = 'none';
+    const resEl = document.getElementById('publicFileLookupResult');
+    if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
+    const fnInp = document.getElementById('loginFileNumberInput');
+    if (fnInp) { fnInp.value = ''; fnInp.focus(); }
+    try { localStorage.removeItem('takrir_last_lookup_file_no'); } catch (e) {}
+}
+
+function renderPublicCabinetView(fileNumbers, originalCodes) {
     const getRecip = (it) => it ? `${it.recipient_name !== '—' ? it.recipient_name : ''} ${it.recipient_surname !== '—' ? it.recipient_surname : ''}`.trim() : '';
     const pickKyrgyz = (a, b) => {
         const isKg = (s) => s && s !== '—' && /[А-Яа-яЁёӨөҮүҢң]/.test(s);
@@ -1799,127 +2174,143 @@ async function submitLoginForm() {
         return '';
     };
 
-    let anyWide = false;
-    const cardsHtml = wantedNumbers.map(code => {
-        const listAs = buildOrgOplataList('assafa', [code]);
-        const listBz = buildOrgOplataList('beitzakat', [code]);
-        const itemAs = listAs && listAs.length ? listAs[0] : null;
-        const itemBz = listBz && listBz.length ? listBz[0] : null;
-
+    const items = [];
+    fileNumbers.forEach(fn => {
+        const itemAs = buildOrgOplataList('assafa', [fn])[0] || null;
+        const itemBz = buildOrgOplataList('beitzakat', [fn])[0] || null;
         const asOwnTotal = Number(itemAs?.ownTotal || 0);
         const bzOwnTotal = Number(itemBz?.ownTotal || 0);
         const hasAs = Boolean(itemAs && asOwnTotal > 0);
         const hasBz = Boolean(itemBz && bzOwnTotal > 0);
-
-        if (!hasAs && !hasBz) {
-            return `<div class="lookup-card" style="text-align:center;">
-                <div class="lookup-file-big">Файл № ${escapeHTML(code)}</div>
-                <div style="color:#dc2626;font-weight:700;font-size:14px;">Маалымат табылган жок.</div>
-            </div>`;
-        }
+        if (!hasAs && !hasBz) return;
 
         const childName = pickKyrgyz(itemAs?.child_name, itemBz?.child_name);
-        const fullRecipient = getRecip(itemAs) || getRecip(itemBz);
-        const displayFileNo = (itemAs?.file_number || itemBz?.file_number || code);
-
-        if (hasAs && hasBz) {
-            anyWide = true;
-            const asRows = [1, 2, 3, 4].map(q => {
-                const val = (itemAs.quarters && itemAs.quarters[q]) || 0;
-                return `<div class="lookup-org-q-row">
-                    <span>${q}-кв</span>
-                    <span class="${val > 0 ? '' : 'empty'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</span>
-                </div>`;
-            }).join('');
-            const bzRows = [1, 2, 3].map(q => {
-                const val = (itemBz.quarters && itemBz.quarters[q]) || 0;
-                return `<div class="lookup-org-q-row">
-                    <span>${q}-кв</span>
-                    <span class="${val > 0 ? '' : 'empty'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</span>
-                </div>`;
-            }).join('');
-            const grandTotal = asOwnTotal + bzOwnTotal;
-
-            return `<div class="lookup-card">
-                <div class="lookup-meta-tag">
-                    <span class="lookup-file-big">Файл № ${escapeHTML(displayFileNo)}</span>
-                    <span>Ас-Сафа + Бейт-Закат • ${takrirYear}</span>
-                </div>
-                <div class="lookup-row">
-                    <div class="lookup-label">Баланын аты-жөнү</div>
-                    <div class="lookup-child-name">${escapeHTML(childName || 'Маалымат жок')}</div>
-                </div>
-                <div class="lookup-row">
-                    <div class="lookup-label">Алуучунун аты-жөнү</div>
-                    <div class="lookup-recipient-name">${escapeHTML(fullRecipient || 'Маалымат жок')}</div>
-                </div>
-                <div class="lookup-row">
-                    <div class="lookup-label">Кварталдар (Ас-Сафа / Бейт-Закат)</div>
-                    <div class="lookup-orgs-split">
-                        <div class="lookup-org-col assafa">
-                            <div class="lookup-org-header">Ас-Сафа</div>
-                            ${asRows}
-                            <div class="lookup-org-subtotal">
-                                <span>Жалпы:</span>
-                                <span>${formatMoney(asOwnTotal)} сом</span>
-                            </div>
-                        </div>
-                        <div class="lookup-org-col beitzakat">
-                            <div class="lookup-org-header">Бейт-Закат</div>
-                            ${bzRows}
-                            <div class="lookup-org-subtotal">
-                                <span>Жалпы:</span>
-                                <span>${formatMoney(bzOwnTotal)} сом</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="lookup-total-box">
-                    <span class="lookup-total-label">Жалпы сумма (эки жактан)</span>
-                    <span class="lookup-total-val">${formatMoney(grandTotal)} сом</span>
-                </div>
-            </div>`;
-        }
-
-        const singleItem = hasAs ? itemAs : itemBz;
-        const singleOwnTotal = hasAs ? asOwnTotal : bzOwnTotal;
-        const singleOrgName = hasAs ? 'Ас-Сафа' : 'Бейт-Закат';
-        const singleMaxQ = hasAs ? 4 : 3;
-        const qHtml = Array.from({ length: singleMaxQ }, (_, i) => i + 1).map(q => {
-            const val = (singleItem.quarters && singleItem.quarters[q]) || 0;
-            return `<div class="lookup-q-box">
-                <div class="lookup-q-title">${q}-квартал</div>
-                <div class="lookup-q-val ${val > 0 ? '' : 'empty'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</div>
-            </div>`;
-        }).join('');
-
-        return `<div class="lookup-card">
-            <div class="lookup-meta-tag">
-                <span class="lookup-file-big">Файл № ${escapeHTML(displayFileNo)}</span>
-                <span>${singleOrgName} • ${takrirYear}</span>
-            </div>
-            <div class="lookup-row">
-                <div class="lookup-label">Баланын аты-жөнү</div>
-                <div class="lookup-child-name">${escapeHTML(childName || 'Маалымат жок')}</div>
-            </div>
-            <div class="lookup-row">
-                <div class="lookup-label">Алуучунун аты-жөнү</div>
-                <div class="lookup-recipient-name">${escapeHTML(fullRecipient || 'Маалымат жок')}</div>
-            </div>
-            <div class="lookup-row">
-                <div class="lookup-label">Кварталдар</div>
-                <div class="lookup-quarters-grid">${qHtml}</div>
-            </div>
-            <div class="lookup-total-box">
-                <span class="lookup-total-label">Жалпы сумма</span>
-                <span class="lookup-total-val">${formatMoney(singleOwnTotal)} сом</span>
-            </div>
-        </div>`;
+        const recipient = getRecip(itemAs) || getRecip(itemBz);
+        const account = (itemAs?.account && itemAs.account !== '—' ? itemAs.account : '') ||
+                        (itemBz?.account && itemBz.account !== '—' ? itemBz.account : '');
+        items.push({
+            file_number: fn,
+            child_name: childName || 'Маалымат жок',
+            recipient: recipient || 'Маалымат жок',
+            account,
+            itemAs,
+            itemBz,
+            asOwnTotal,
+            bzOwnTotal,
+            hasAs,
+            hasBz,
+            total: asOwnTotal + bzOwnTotal
+        });
     });
 
-    if (loginCard) loginCard.classList.toggle('wide-lookup', anyWide);
-    if (resEl) {
-        resEl.innerHTML = `<div class="lookup-cards-list">${cardsHtml.join('')}</div>`;
+    const resEl = document.getElementById('publicFileLookupResult');
+    if (!items.length) {
+        if (resEl) {
+            resEl.style.display = 'block';
+            resEl.innerHTML = `<div class="lookup-card" style="text-align:center;color:#dc2626;font-weight:700;">«${escapeHTML(originalCodes.join(', '))}» файл номери боюнча маалымат табылган жок.</div>`;
+        }
+        return;
+    }
+
+    if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
+
+    const primaryRecipient = items[0].recipient;
+    const primaryAccount = items[0].account;
+    const avatarLetter = String(primaryRecipient || 'А').trim().charAt(0).toUpperCase();
+    const grandAllChildren = items.reduce((s, x) => s + x.total, 0);
+
+    const pillsHtml = items.map(it => `
+        <div class="cab-child-pill" onclick="document.getElementById('cabChild_${escapeAttr(it.file_number)}')?.scrollIntoView({behavior:'smooth',block:'start'})">
+            <span class="cab-child-pill-fn">№ ${escapeHTML(it.file_number)}</span>
+            <span class="cab-child-pill-name">${escapeHTML(it.child_name)}</span>
+            <span class="cab-child-pill-sum">${formatMoney(it.total)} сом</span>
+        </div>
+    `).join('');
+
+    const cardsHtml = items.map(it => {
+        let bodyHtml = '';
+        if (it.hasAs && it.hasBz) {
+            const asRows = [1, 2, 3, 4].map(q => {
+                const val = (it.itemAs.quarters && it.itemAs.quarters[q]) || 0;
+                return `<div class="cab-dark-org-row"><span>${q}-кв</span><span class="${val > 0 ? '' : 'empty'}">${val > 0 ? formatMoney(val) + ' с' : '—'}</span></div>`;
+            }).join('');
+            const bzRows = [1, 2, 3].map(q => {
+                const val = (it.itemBz.quarters && it.itemBz.quarters[q]) || 0;
+                return `<div class="cab-dark-org-row"><span>${q}-кв</span><span class="${val > 0 ? '' : 'empty'}">${val > 0 ? formatMoney(val) + ' с' : '—'}</span></div>`;
+            }).join('');
+            bodyHtml = `<div class="cab-dark-split">
+                <div class="cab-dark-org assafa">
+                    <div class="cab-dark-org-title">Ас-Сафа</div>
+                    ${asRows}
+                    <div class="cab-dark-org-sub"><span>Жалпы:</span><span>${formatMoney(it.asOwnTotal)} сом</span></div>
+                </div>
+                <div class="cab-dark-org beitzakat">
+                    <div class="cab-dark-org-title">Бейт-Закат</div>
+                    ${bzRows}
+                    <div class="cab-dark-org-sub"><span>Жалпы:</span><span>${formatMoney(it.bzOwnTotal)} сом</span></div>
+                </div>
+            </div>`;
+        } else {
+            const single = it.hasAs ? it.itemAs : it.itemBz;
+            const maxQ = it.hasAs ? 4 : 3;
+            const orgName = it.hasAs ? 'Ас-Сафа' : 'Бейт-Закат';
+            const qBoxes = Array.from({ length: maxQ }, (_, i) => i + 1).map(q => {
+                const val = (single.quarters && single.quarters[q]) || 0;
+                return `<div class="cab-dark-q-box">
+                    <div class="cab-dark-q-lbl">${orgName} • ${q}-кв</div>
+                    <div class="cab-dark-q-val ${val > 0 ? '' : 'empty'}">${val > 0 ? formatMoney(val) + ' сом' : '—'}</div>
+                </div>`;
+            }).join('');
+            bodyHtml = `<div class="cab-dark-q-grid">${qBoxes}</div>`;
+        }
+
+        return `<div class="cab-child-card" id="cabChild_${escapeAttr(it.file_number)}">
+            <div class="cab-child-card-top">
+                <span class="cab-fn-badge">Файл № ${escapeHTML(it.file_number)}</span>
+                <span class="cab-child-fullname">${escapeHTML(it.child_name)}</span>
+            </div>
+            ${bodyHtml}
+            <div class="cab-child-total">
+                <span>Жалпы сумма</span>
+                <span>${formatMoney(it.total)} сом</span>
+            </div>
+        </div>`;
+    }).join('');
+
+    const grandBox = items.length > 1
+        ? `<div class="cab-grand-total"><span>Баары биригип (${items.length} бала)</span><span>${formatMoney(grandAllChildren)} сом</span></div>`
+        : '';
+
+    const container = document.getElementById('publicCabinetContainer');
+    const cab = document.getElementById('publicCabinetOverlay');
+    if (container && cab) {
+        container.innerHTML = `
+            <div class="cab-topbar">
+                <div class="cab-brand"><span>🌙 Ас-Сафа</span><span style="font-size:12px;color:#94a3b8;font-weight:600;">• ${takrirYear}</span></div>
+                <button type="button" class="cab-back-btn" onclick="closePublicCabinetView()">🚪 Чыгуу</button>
+            </div>
+            <div class="cab-profile-row">
+                <div class="cab-avatar">${escapeHTML(avatarLetter)}</div>
+                <div style="min-width:0;flex:1;">
+                    <div class="cab-recipient-name">${escapeHTML(primaryRecipient)}</div>
+                </div>
+            </div>
+            <div class="cab-bonus-card">
+                <div class="cab-bonus-head">
+                    <div class="cab-bonus-left">
+                        <div class="cab-yellow-circle">${escapeHTML(avatarLetter)}</div>
+                        <div class="cab-bonus-title">Балдар тизмеси</div>
+                    </div>
+                    <span class="cab-green-count">${items.length}</span>
+                </div>
+                <div class="cab-children-pills">${pillsHtml}</div>
+            </div>
+            <div class="cab-section-title">Төлөмдөр (${items.length})</div>
+            ${cardsHtml}
+            ${grandBox}
+        `;
+        cab.style.display = 'flex';
+        cab.scrollTop = 0;
     }
 }
 
