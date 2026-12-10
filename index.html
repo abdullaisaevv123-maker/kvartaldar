@@ -834,12 +834,43 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
     text-align:center;
 }
 
+.file-filters.three-tabs{
+    grid-template-columns:repeat(3,1fr);
+}
 @media(max-width:850px){
     .sidebar{width:100%;min-width:0;max-width:100%;}
     .main{display:none;}
     .app-shell.chat-open .sidebar{display:none;}
     .app-shell.chat-open .main{display:flex;}
-    .mobile-back{display:inline-flex!important;align-items:center;justify-content:center;gap:4px;width:auto!important;height:36px!important;padding:0 11px!important;border-radius:18px!important;font-size:14px!important;font-weight:700!important;background:#e7f7f2!important;color:#008f72!important;flex-shrink:0;}
+    .sidebar-header{height:56px;min-height:56px;padding:6px 10px;}
+    .profile-avatar{width:36px;height:36px;min-width:36px;}
+    .profile-name{font-size:14px;}
+    .profile-year{font-size:13px;padding:2px 4px;}
+    #curatorSelect{font-size:12px;padding:3px 6px;max-width:118px;}
+    .search-area{padding:5px 8px;}
+    .search-combo{height:34px;}
+    .search-field-select{height:34px;font-size:11px;padding:0 6px;}
+    .search-box{height:34px;font-size:12px;padding:0 8px;}
+    .file-filters{grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 8px;}
+    .filter-btn{padding:6px 4px;font-size:10.5px;border-radius:9px;gap:2px;}
+    .filter-btn small{font-size:9.5px;padding:1px 5px;}
+    .chat-item{height:64px;padding:6px 10px;gap:8px;}
+    .chat-avatar{width:38px;height:38px;min-width:38px;font-size:16px;}
+    .chat-name{font-size:13.5px;}
+    .chat-preview{font-size:11px;}
+    .quarter-card{padding:10px 10px;}
+    .main-header{height:56px;min-height:56px;padding:6px 10px;gap:8px;}
+    .main-header-avatar{width:36px;height:36px;font-size:18px;}
+    .main-title{font-size:14px;}
+    .main-subtitle{font-size:11px;}
+    .message-area{padding:8px;}
+    .workspace-toolbar{padding:8px 10px;gap:6px;}
+    .ws-btn{padding:7px 10px;font-size:12px;border-radius:8px;}
+    .summary-pills{padding:7px 10px;gap:6px;font-size:11.5px;}
+    .summary-pill{padding:4px 8px;}
+    .clean-table{font-size:12px;}
+    .clean-table th,.clean-table td{padding:7px 8px;}
+    .mobile-back{display:inline-flex!important;align-items:center;justify-content:center;gap:4px;width:auto!important;height:34px!important;padding:0 10px!important;border-radius:16px!important;font-size:13px!important;font-weight:700!important;background:#e7f7f2!important;color:#008f72!important;flex-shrink:0;}
     .selection-bar{left:8px;right:8px;transform:none;justify-content:center;flex-wrap:wrap;}
 }
 @media(min-width:851px){
@@ -962,6 +993,7 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
                             <select id="curatorSelect" title="Куратор" onchange="setCuratorMode(this.value)">
                                 <option value="assafa">Ас-Сафа</option>
                                 <option value="beitzakat">Бейт-Закат</option>
+                                <option value="aszakat">Ас-Закат</option>
                             </select>
                         </div>
                         <div id="userEmail" class="profile-email">1. Excel кварталдар • 2. Арабча Excel • 3. Проект</div>
@@ -1279,7 +1311,7 @@ const takrirStore = {
 
 let takrirYear = Number(localStorage.getItem('takrir_year') || 2026);
 let curatorMode = localStorage.getItem('takrir_curator_mode_v3') || 'assafa';
-if (!['assafa', 'beitzakat'].includes(curatorMode)) curatorMode = 'assafa';
+if (!['assafa', 'beitzakat', 'aszakat'].includes(curatorMode)) curatorMode = 'assafa';
 
 let fileFilter = localStorage.getItem('takrir_4tabs_active') || localStorage.getItem('takrir_3tabs_active') || 'excel';
 if (!['excel', 'kaffala', 'project', 'oplata', 'pdf2excel', 'pdf_match'].includes(fileFilter)) fileFilter = 'excel';
@@ -1295,7 +1327,9 @@ let activeProjectId = null;
 let selectedProjectIds = new Set();
 
 function getOrgLabel(org) {
-    return org === 'beitzakat' ? 'Бейт-Закат' : 'Ас-Сафа';
+    if (org === 'beitzakat') return 'Бейт-Закат';
+    if (org === 'aszakat') return 'Ас-Закат';
+    return 'Ас-Сафа';
 }
 function getQuarterCountForOrg(org) {
     return org === 'beitzakat' ? 3 : 4;
@@ -1432,6 +1466,11 @@ function applyRolePermissions() {
             : '1. Excel кварталдар • 3. Проект • 4. Оплата';
     }
 
+    const filtersWrap = document.getElementById('fileFilters');
+    if (filtersWrap) {
+        filtersWrap.classList.toggle('three-tabs', !admin);
+    }
+
     if (!admin && !['excel', 'project', 'oplata'].includes(fileFilter)) {
         fileFilter = 'excel';
         localStorage.setItem('takrir_4tabs_active', fileFilter);
@@ -1515,9 +1554,40 @@ function selectTakrirYear(y) {
     updateTabCounters();
     renderCurrentView();
 }
+let __lastMobileBackPressAt = 0;
+function pushAppHistoryGuard() {
+    try {
+        if (!history.state || !history.state.takrirGuard) {
+            history.pushState({ takrirGuard: true }, '');
+        }
+    } catch (e) {}
+}
 function closeMobileChat() {
     document.getElementById("appShell").classList.remove("chat-open");
 }
+window.addEventListener('popstate', () => {
+    // 1) If any modal is open, close it and stay on page
+    const openModal = Array.from(document.querySelectorAll('.modal-overlay')).find(m => m.style.display === 'flex');
+    if (openModal) {
+        openModal.style.display = 'none';
+        pushAppHistoryGuard();
+        return;
+    }
+    // 2) If on mobile workspace view, return to sidebar list instead of leaving site
+    const shell = document.getElementById('appShell');
+    if (window.innerWidth <= 850 && shell && shell.classList.contains('chat-open')) {
+        closeMobileChat();
+        pushAppHistoryGuard();
+        return;
+    }
+    // 3) Double-back within 2 seconds to exit
+    const now = Date.now();
+    if (now - __lastMobileBackPressAt > 2000) {
+        __lastMobileBackPressAt = now;
+        showToast('◀️ Чыгуу үчүн «Артка» баскычын дагы бир жолу басыңыз');
+        pushAppHistoryGuard();
+    }
+});
 function getDefaultExcelPassword() {
     return localStorage.getItem('takrir_excel_default_pwd') || 'A12DEMI4';
 }
@@ -2257,7 +2327,62 @@ function rebuildQuarterAggregates(data) {
     return data;
 }
 
+function getBothOrgsFileNumberSet() {
+    const fnA = new Set();
+    const fnB = new Set();
+    for (let i = 1; i <= 4; i++) {
+        (getQuarterData(i, 'assafa').records || []).forEach(r => {
+            const fn = String(r.file_number || '').trim();
+            if (fn) fnA.add(fn);
+        });
+    }
+    for (let i = 1; i <= 3; i++) {
+        (getQuarterData(i, 'beitzakat').records || []).forEach(r => {
+            const fn = String(r.file_number || '').trim();
+            if (fn) fnB.add(fn);
+        });
+    }
+    const both = new Set();
+    fnA.forEach(fn => { if (fnB.has(fn)) both.add(fn); });
+    return both;
+}
+
 function getQuarterData(q, org = curatorMode) {
+    if (org === 'aszakat') {
+        const bothSet = getBothOrgsFileNumberSet();
+        const qA = getQuarterData(q, 'assafa');
+        const qB = getQuarterData(q, 'beitzakat');
+        const filterFiles = (files, tag) => (files || []).map(f => {
+            const recs = (f.records || []).filter(r => bothSet.has(String(r.file_number || '').trim()));
+            const sum = recs.reduce((s, r) => s + Number(r.amount || 0), 0);
+            return { ...f, fileName: `[${tag}] ${f.fileName || ''}`, records: recs, totalAmount: sum };
+        }).filter(f => f.records.length > 0);
+        const filesA = filterFiles(qA.files, 'Ас-Сафа');
+        const filesB = filterFiles(qB.files, 'Бейт-Закат');
+        const allFiles = [...filesA, ...filesB];
+        const combinedRecords = [];
+        let totalAmount = 0;
+        const names = [];
+        const periods = [];
+        allFiles.forEach(f => {
+            if (f.fileName) names.push(f.fileName);
+            if (f.period && !periods.includes(f.period)) periods.push(f.period);
+            totalAmount += Number(f.totalAmount || 0);
+            (f.records || []).forEach(rec => {
+                combinedRecords.push({ ...rec, _fileId: f.id, _fileName: f.fileName });
+            });
+        });
+        return {
+            quarter: q,
+            fileName: names.join(', '),
+            period: periods.join(' • '),
+            totalAmount,
+            records: combinedRecords,
+            files: allFiles,
+            rawRows: [],
+            headers: []
+        };
+    }
     try {
         const raw = JSON.parse(takrirStore.get(quarterStorageKey(q, org)) || 'null');
         if (raw && (Array.isArray(raw.files) || Array.isArray(raw.records))) {
@@ -2298,6 +2423,15 @@ function saveSavedProjects(arr, org = curatorMode) {
     scheduleCloudAutoPush(key);
 }
 function getKaffalaData(org = curatorMode, q = null) {
+    if (org === 'aszakat') {
+        const bothSet = getBothOrgsFileNumberSet();
+        const kA = getKaffalaData('assafa', q);
+        const kB = getKaffalaData('beitzakat', q);
+        const combined = [...(kA.records || []), ...(kB.records || [])]
+            .filter(r => bothSet.has(String(r.file_number || '').trim()));
+        const names = [kA.fileName, kB.fileName].filter(Boolean).join(' + ');
+        return { fileName: names, updatedAt: kA.updatedAt || kB.updatedAt || '', records: combined };
+    }
     try {
         const raw = JSON.parse(takrirStore.get(kaffalaStorageKey(org, q)) || 'null');
         if (raw && Array.isArray(raw.records)) return raw;
@@ -2634,7 +2768,7 @@ function parseQuarterWorkbook(wb, fileName, quarterNum) {
 
 
 function setCuratorMode(mode) {
-    curatorMode = (mode === 'beitzakat') ? 'beitzakat' : 'assafa';
+    curatorMode = ['assafa', 'beitzakat', 'aszakat'].includes(mode) ? mode : 'assafa';
     localStorage.setItem('takrir_curator_mode_v3', curatorMode);
     const sel = document.getElementById('curatorSelect');
     if (sel) sel.value = curatorMode;
@@ -2834,7 +2968,7 @@ function renderQuarterWorkspace() {
         </button>
     </div>`;
 
-    const admin = isAdminRole();
+    const admin = isAdminRole() && org !== 'aszakat';
     const availableBanner = buildAvailableCloudDataBanner(org, takrirYear);
     if (!qd.files || !qd.files.length) {
         if (__cloudSyncState === 'loading') {
@@ -3776,8 +3910,7 @@ function renderProjectWorkspace() {
         <div class="workspace-toolbar">
             <div class="workspace-toolbar-left">
                 ${admin ? `<button type="button" class="ws-btn green" onclick="openNewProjectModal()">＋ Жаңы проект</button>` : ''}
-                <button type="button" class="ws-btn emerald" onclick="exportProjectToExcel('${escapeAttr(currentProj.id)}', true)">📥 Excel көчүрүү</button>
-                <button type="button" class="ws-btn slate" onclick="exportProjectToExcel('${escapeAttr(currentProj.id)}', false)">🔓 Паролсуз көчүрүү</button>
+                <button type="button" class="ws-btn emerald" onclick="exportProjectToExcel('${escapeAttr(currentProj.id)}', false)">📥 Excel көчүрүү</button>
                 ${admin ? `<button type="button" class="ws-btn blue" onclick="editCurrentProjectNumbers('${escapeAttr(currentProj.id)}')">✏️ Оңдоо</button>` : ''}
             </div>
             <div class="workspace-toolbar-right">
@@ -4131,7 +4264,7 @@ function buildProjectExportFileName(proj) {
     return `Проект_${safeProj}_${items.length}бала_${sumPart}сом.xlsx`;
 }
 
-async function exportProjectToExcel(projId, usePassword = true) {
+async function exportProjectToExcel(projId, usePassword = false) {
     const proj = getSavedProjects(curatorMode).find(p => String(p.id) === String(projId));
     if (!proj || !proj.items?.length) { showToast('⚠️ Проектто балдар жок.'); return; }
 
@@ -5385,6 +5518,7 @@ document.addEventListener("DOMContentLoaded", async function() {
     }
     let savedRole = null;
     try { savedRole = sessionStorage.getItem('takrir_auth_role'); } catch (e) {}
+    pushAppHistoryGuard();
     if (savedRole === 'admin' || savedRole === 'user') {
         currentAuthRole = savedRole;
         document.getElementById('loginScreenOverlay').style.display = 'none';
