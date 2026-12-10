@@ -1438,17 +1438,16 @@ function isAdminRole() {
 
 function getAllowedTabsForCurrentContext() {
     const admin = isAdminRole();
+    if (!admin) {
+        return ['oplata'];
+    }
     if (curatorMode === 'aszakat') {
         return ['oplata'];
     }
     if (curatorMode === 'beitzakat') {
-        return admin
-            ? ['excel', 'kaffala', 'oplata', 'pdf2excel', 'pdf_match']
-            : ['excel', 'oplata'];
+        return ['excel', 'kaffala', 'oplata', 'pdf2excel', 'pdf_match'];
     }
-    return admin
-        ? ['excel', 'kaffala', 'project', 'oplata']
-        : ['excel', 'project', 'oplata'];
+    return ['excel', 'kaffala', 'project', 'oplata'];
 }
 
 function applyRolePermissions() {
@@ -1470,22 +1469,20 @@ function applyRolePermissions() {
 
     const subtitleEl = document.getElementById('userEmail');
     if (subtitleEl) {
-        if (curatorMode === 'aszakat') {
-            subtitleEl.textContent = 'Ас-Сафа + Бейт-Закат • Оплаталар';
+        if (!admin) {
+            subtitleEl.textContent = `${getOrgLabel(curatorMode)} • ${takrirYear}`;
+        } else if (curatorMode === 'aszakat') {
+            subtitleEl.textContent = 'Ас-Сафа + Бейт-Закат • Эки жактан алгандар';
         } else if (curatorMode === 'beitzakat') {
-            subtitleEl.textContent = admin
-                ? '1. Excel • 2. Арабча Excel • 4. Оплата • 5. PDF • 6. Окшоштор'
-                : '1. Excel кварталдар • 4. Оплата';
+            subtitleEl.textContent = '1. Excel • 2. Арабча Excel • 4. Оплата • 5. PDF • 6. Окшоштор';
         } else {
-            subtitleEl.textContent = admin
-                ? '1. Excel кварталдар • 2. Арабча Excel • 3. Проект • 4. Оплата'
-                : '1. Excel кварталдар • 3. Проект • 4. Оплата';
+            subtitleEl.textContent = '1. Excel кварталдар • 2. Арабча Excel • 3. Проект • 4. Оплата';
         }
     }
 
     const filtersWrap = document.getElementById('fileFilters');
     if (filtersWrap) {
-        filtersWrap.style.display = curatorMode === 'aszakat' ? 'none' : 'grid';
+        filtersWrap.style.display = (!admin || curatorMode === 'aszakat') ? 'none' : 'grid';
         filtersWrap.classList.toggle('three-tabs', allowed.length <= 3);
     }
 
