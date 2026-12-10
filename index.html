@@ -1436,20 +1436,29 @@ function isAdminRole() {
     return currentAuthRole === 'admin';
 }
 
+function getAllowedTabsForCurrentContext() {
+    const admin = isAdminRole();
+    if (curatorMode === 'aszakat') {
+        return ['oplata'];
+    }
+    if (curatorMode === 'beitzakat') {
+        return admin
+            ? ['excel', 'kaffala', 'oplata', 'pdf2excel', 'pdf_match']
+            : ['excel', 'oplata'];
+    }
+    return admin
+        ? ['excel', 'kaffala', 'project', 'oplata']
+        : ['excel', 'project', 'oplata'];
+}
+
 function applyRolePermissions() {
     const admin = isAdminRole();
-    const excelBtn = document.querySelector('.filter-btn[data-filter="excel"]');
-    const kaffalaBtn = document.querySelector('.filter-btn[data-filter="kaffala"]');
-    const projectBtn = document.querySelector('.filter-btn[data-filter="project"]');
-    const oplataBtn = document.querySelector('.filter-btn[data-filter="oplata"]');
-    const pdf2excelBtn = document.querySelector('.filter-btn[data-filter="pdf2excel"]');
-    const pdfMatchBtn = document.querySelector('.filter-btn[data-filter="pdf_match"]');
-    if (excelBtn) excelBtn.style.display = 'flex';
-    if (kaffalaBtn) kaffalaBtn.style.display = admin ? 'flex' : 'none';
-    if (projectBtn) projectBtn.style.display = 'flex';
-    if (oplataBtn) oplataBtn.style.display = 'flex';
-    if (pdf2excelBtn) pdf2excelBtn.style.display = admin ? 'flex' : 'none';
-    if (pdfMatchBtn) pdfMatchBtn.style.display = admin ? 'flex' : 'none';
+    const allowed = getAllowedTabsForCurrentContext();
+
+    document.querySelectorAll('#fileFilters .filter-btn').forEach(btn => {
+        const key = btn.dataset.filter;
+        btn.style.display = allowed.includes(key) ? 'flex' : 'none';
+    });
 
     const menuSettingsBtn = document.getElementById('menuSettingsBtn');
     if (menuSettingsBtn) menuSettingsBtn.style.display = admin ? 'block' : 'none';
@@ -1461,20 +1470,30 @@ function applyRolePermissions() {
 
     const subtitleEl = document.getElementById('userEmail');
     if (subtitleEl) {
-        subtitleEl.textContent = admin
-            ? '1. Excel кварталдар • 2. Арабча Excel • 3. Проект'
-            : '1. Excel кварталдар • 3. Проект • 4. Оплата';
+        if (curatorMode === 'aszakat') {
+            subtitleEl.textContent = 'Ас-Сафа + Бейт-Закат • Оплаталар';
+        } else if (curatorMode === 'beitzakat') {
+            subtitleEl.textContent = admin
+                ? '1. Excel • 2. Арабча Excel • 4. Оплата • 5. PDF • 6. Окшоштор'
+                : '1. Excel кварталдар • 4. Оплата';
+        } else {
+            subtitleEl.textContent = admin
+                ? '1. Excel кварталдар • 2. Арабча Excel • 3. Проект • 4. Оплата'
+                : '1. Excel кварталдар • 3. Проект • 4. Оплата';
+        }
     }
 
     const filtersWrap = document.getElementById('fileFilters');
     if (filtersWrap) {
-        filtersWrap.classList.toggle('three-tabs', !admin);
+        filtersWrap.style.display = curatorMode === 'aszakat' ? 'none' : 'grid';
+        filtersWrap.classList.toggle('three-tabs', allowed.length <= 3);
     }
 
-    if (!admin && !['excel', 'project', 'oplata'].includes(fileFilter)) {
-        fileFilter = 'excel';
+    if (!allowed.includes(fileFilter)) {
+        fileFilter = allowed[0];
         localStorage.setItem('takrir_4tabs_active', fileFilter);
     }
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === fileFilter));
 }
 
 function submitLoginForm() {
@@ -2775,13 +2794,14 @@ function setCuratorMode(mode) {
     activeProjectId = null;
     oplataSearchResultRows = [];
     selectedProjectIds.clear();
+    applyRolePermissions();
     renderSelectionBar();
     updateTabCounters();
     renderCurrentView();
 }
 
 function setFileFilter(tab) {
-    const allowed = isAdminRole() ? ['excel', 'kaffala', 'project', 'oplata', 'pdf2excel', 'pdf_match'] : ['excel', 'project', 'oplata'];
+    const allowed = getAllowedTabsForCurrentContext();
     fileFilter = allowed.includes(tab) ? tab : allowed[0];
     localStorage.setItem('takrir_4tabs_active', fileFilter);
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === fileFilter));
