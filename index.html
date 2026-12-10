@@ -250,6 +250,48 @@ button{
     background:#fff;
     border-bottom:1px solid #e9edef;
 }
+.cloud-sync-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:6px 12px;
+    font-size:12px;
+    font-weight:700;
+    background:#f8fafc;
+    border-bottom:1px solid #e2e8f0;
+    color:#475569;
+}
+.cloud-sync-bar.loading{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;}
+.cloud-sync-bar.ready{background:#f0fdf4;color:#15803d;border-color:#bbf7d0;}
+.cloud-sync-bar.error{background:#fef2f2;color:#dc2626;border-color:#fecaca;}
+.cloud-sync-refresh-btn{
+    border:0;
+    background:rgba(0,0,0,0.06);
+    color:inherit;
+    border-radius:7px;
+    padding:3px 8px;
+    font-size:11px;
+    font-weight:700;
+    cursor:pointer;
+}
+.cloud-sync-refresh-btn:hover{background:rgba(0,0,0,0.12);}
+.cloud-spinner{
+    width:14px;
+    height:14px;
+    border:2px solid rgba(29,78,216,0.25);
+    border-top-color:#1d4ed8;
+    border-radius:50%;
+    display:inline-block;
+    animation:takrirSpin .8s linear infinite;
+    vertical-align:middle;
+    margin-right:6px;
+}
+@keyframes takrirSpin{to{transform:rotate(360deg);}}
+body.dark-mode .cloud-sync-bar{background:#182229;border-color:#2a3942;color:#aebac1;}
+body.dark-mode .cloud-sync-bar.loading{background:#172554;color:#93c5fd;}
+body.dark-mode .cloud-sync-bar.ready{background:#142e25;color:#6ee7b7;}
+body.dark-mode .cloud-sync-bar.error{background:#450a0a;color:#fca5a5;}
 .filter-btn{
     border:0;
     background:#f0f2f5;
@@ -978,6 +1020,11 @@ body.dark-mode .clean-table td{background:#111b21;color:#e9edef;border-color:#2a
                 <button onclick="selectTakrirYear(2029)">2029</button>
             </div>
 
+            <div id="cloudSyncStatusBar" class="cloud-sync-bar" style="display:none;">
+                <span id="cloudSyncStatusText">☁️ Firebase даяр</span>
+                <button type="button" class="cloud-sync-refresh-btn" onclick="pullAllDataFromCloud(true)">🔄</button>
+            </div>
+
             <!-- SIDEBAR LIST -->
             <div id="chatList" class="chat-list"></div>
 
@@ -1359,7 +1406,7 @@ function applyRolePermissions() {
     const oplataBtn = document.querySelector('.filter-btn[data-filter="oplata"]');
     const pdf2excelBtn = document.querySelector('.filter-btn[data-filter="pdf2excel"]');
     const pdfMatchBtn = document.querySelector('.filter-btn[data-filter="pdf_match"]');
-    if (excelBtn) excelBtn.style.display = admin ? 'flex' : 'none';
+    if (excelBtn) excelBtn.style.display = 'flex';
     if (kaffalaBtn) kaffalaBtn.style.display = admin ? 'flex' : 'none';
     if (projectBtn) projectBtn.style.display = 'flex';
     if (oplataBtn) oplataBtn.style.display = 'flex';
@@ -1378,11 +1425,11 @@ function applyRolePermissions() {
     if (subtitleEl) {
         subtitleEl.textContent = admin
             ? '1. Excel кварталдар • 2. Арабча Excel • 3. Проект'
-            : '3. Проект • 4. Оплата';
+            : '1. Excel кварталдар • 3. Проект • 4. Оплата';
     }
 
-    if (!admin && !['project', 'oplata'].includes(fileFilter)) {
-        fileFilter = 'project';
+    if (!admin && !['excel', 'project', 'oplata'].includes(fileFilter)) {
+        fileFilter = 'excel';
         localStorage.setItem('takrir_4tabs_active', fileFilter);
     }
 }
@@ -1415,11 +1462,12 @@ function submitLoginForm() {
     applyRolePermissions();
     setCuratorMode(curatorMode);
     setFileFilter(fileFilter);
-    pullAllDataFromCloud(false);
+    startCloudRealtimeSync();
 }
 
 function logoutFromTakrir() {
     closeMoreMenu();
+    if (typeof stopCloudRealtimeSync === 'function') stopCloudRealtimeSync();
     currentAuthRole = null;
     try { sessionStorage.removeItem('takrir_auth_role'); } catch (e) {}
     const pwdInp = document.getElementById('loginPasswordInput');
@@ -2594,7 +2642,7 @@ function setCuratorMode(mode) {
 }
 
 function setFileFilter(tab) {
-    const allowed = isAdminRole() ? ['excel', 'kaffala', 'project', 'oplata', 'pdf2excel', 'pdf_match'] : ['project', 'oplata'];
+    const allowed = isAdminRole() ? ['excel', 'kaffala', 'project', 'oplata', 'pdf2excel', 'pdf_match'] : ['excel', 'project', 'oplata'];
     fileFilter = allowed.includes(tab) ? tab : allowed[0];
     localStorage.setItem('takrir_4tabs_active', fileFilter);
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === fileFilter));
@@ -2639,7 +2687,7 @@ function updateTabCounters() {
     const plusHint = plusDock ? plusDock.querySelector('.plus-hint') : null;
     const plusBtn = document.getElementById('floatingPlus');
     if (plusDock) {
-        if (fileFilter === 'project') {
+        if (fileFilter === 'project' && isAdminRole()) {
             plusDock.style.display = 'flex';
             if (plusHint) plusHint.textContent = 'Жаңы проект кошуу (Проект №)';
             if (plusBtn) {
@@ -2774,14 +2822,42 @@ function renderQuarterWorkspace() {
         }).join('')}
     </div>`;
 
+    const admin = isAdminRole();
+    const availableBanner = buildAvailableCloudDataBanner(org, takrirYear);
     if (!qd.files || !qd.files.length) {
+        if (__cloudSyncState === 'loading') {
+            area.innerHTML = `<div class="workspace-card">
+                ${quarterTabsBar}
+                <div class="welcome-box">
+                    <div class="welcome-icon"><span class="cloud-spinner" style="width:40px;height:40px;border-width:4px;"></span></div>
+                    <h2>Firebase базасынан маалыматтар жүктөлүүдө...</h2>
+                    <p>Бир аз күтө туруңуз, ${getOrgLabel(org)} (${takrirYear}) маалыматтары алынууда.</p>
+                </div>
+            </div>`;
+            return;
+        }
+        if (__cloudSyncState === 'error') {
+            area.innerHTML = `<div class="workspace-card">
+                ${quarterTabsBar}
+                <div class="welcome-box">
+                    <div class="welcome-icon">⚠️</div>
+                    <h2 style="color:#dc2626;">Firebase катасы</h2>
+                    <p>${escapeHTML(__cloudSyncError || 'Маалыматтарды жүктөө мүмкүн болгон жок.')}</p>
+                    <button type="button" class="ws-btn blue" style="margin-top:12px;" onclick="pullAllDataFromCloud(true)">🔄 Кайра жүктөө</button>
+                </div>
+            </div>`;
+            return;
+        }
         area.innerHTML = `<div class="workspace-card">
             ${quarterTabsBar}
+            ${availableBanner}
             <div class="welcome-box">
-                <div class="welcome-icon">🔐</div>
-                <h2>${getOrgLabel(org)} — ${curQ}-квартал Excel жүктөө</h2>
-                <p>Бир же бир канча Excel ведомостту тандап жүктөсөңүз болот. Пароль коюлган файлдар <b>${escapeHTML(getDefaultExcelPassword())}</b> коду менен автоматтык ачылат.</p>
-                <button type="button" class="ws-btn blue" style="margin-top:12px;font-size:15px;padding:12px 22px;" onclick="triggerQuarterUpload(${curQ})">📥 ${curQ}-кварталга Excel жүктөө</button>
+                <div class="welcome-icon">${admin ? '🔐' : '📊'}</div>
+                <h2>${getOrgLabel(org)} — ${curQ}-квартал ${admin ? 'Excel жүктөө' : 'маалымат жок'}</h2>
+                <p>${admin
+                    ? `Бир же бир канча Excel ведомостту тандап жүктөсөңүз болот. Пароль коюлган файлдар <b>${escapeHTML(getDefaultExcelPassword())}</b> коду менен автоматтык ачылат.`
+                    : `Бул кварталга азырынча Excel жүктөлө элек. Жогорудан башка кварталды, уюмду же жылды тандап көрүңүз.`}</p>
+                ${admin ? `<button type="button" class="ws-btn blue" style="margin-top:12px;font-size:15px;padding:12px 22px;" onclick="triggerQuarterUpload(${curQ})">📥 ${curQ}-кварталга Excel жүктөө</button>` : ''}
             </div>
         </div>`;
         return;
@@ -2806,7 +2882,7 @@ function renderQuarterWorkspace() {
                 <button type="button" style="border:0;background:transparent;padding:2px 4px;font-weight:700;color:#1e293b;cursor:pointer;" onclick="selectQuarterFileFilter('${escapeAttr(f.id)}')">
                     📄 ${escapeHTML(f.fileName)} (${f.records.length} • ${formatMoney(f.totalAmount)})
                 </button>
-                ${qLocked ? '' : `<button type="button" title="Бул файлды өчүрүү" style="border:0;background:#fee2e2;color:#dc2626;border-radius:6px;width:22px;height:22px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;" onclick="deleteQuarterSingleFile(${curQ}, '${escapeAttr(f.id)}')">✕</button>`}
+                ${(qLocked || !admin) ? '' : `<button type="button" title="Бул файлды өчүрүү" style="border:0;background:#fee2e2;color:#dc2626;border-radius:6px;width:22px;height:22px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;" onclick="deleteQuarterSingleFile(${curQ}, '${escapeAttr(f.id)}')">✕</button>`}
             </div>`;
         }).join('')}
     </div>`;
@@ -2826,12 +2902,12 @@ function renderQuarterWorkspace() {
         ${quarterTabsBar}
         <div class="workspace-toolbar">
             <div class="workspace-toolbar-left">
-                ${qLocked ? '' : `<button type="button" class="ws-btn blue" onclick="triggerQuarterUpload(${curQ})">📥 Excel кошуу</button>`}
+                ${(qLocked || !admin) ? '' : `<button type="button" class="ws-btn blue" onclick="triggerQuarterUpload(${curQ})">📥 Excel кошуу</button>`}
                 <button type="button" class="ws-btn emerald" onclick="exportQuarterExcel(${curQ})">📤 Excel көчүрүү</button>
             </div>
             <div class="workspace-toolbar-right">
-                <button type="button" class="ws-btn ${qLocked ? 'slate' : 'green'}" onclick="toggleQuarterLockState(${curQ})">${qLocked ? '🔓 Кулпуну ачуу' : '🔒 Кулпулоо'}</button>
-                ${qLocked ? '' : `<button type="button" class="ws-btn red" onclick="deleteQuarterData(${curQ})">🗑 Баарын өчүрүү</button>`}
+                ${admin ? `<button type="button" class="ws-btn ${qLocked ? 'slate' : 'green'}" onclick="toggleQuarterLockState(${curQ})">${qLocked ? '🔓 Кулпуну ачуу' : '🔒 Кулпулоо'}</button>` : ''}
+                ${(qLocked || !admin) ? '' : `<button type="button" class="ws-btn red" onclick="deleteQuarterData(${curQ})">🗑 Баарын өчүрүү</button>`}
             </div>
         </div>
         <div class="summary-pills">
@@ -3509,10 +3585,10 @@ function renderProjectSidebar() {
                 </div>
                 <div class="chat-preview">${escapeHTML(p.date || '')}</div>
             </div>
-            <div class="row-right-controls">
+            ${isAdminRole() ? `<div class="row-right-controls">
                 <button type="button" class="row-circle-check ${checked ? 'checked' : ''}" onclick="event.stopPropagation();toggleProjectSelection('${escapeAttr(idStr)}')">${checked ? '✓' : ''}</button>
                 <button type="button" class="row-trash-btn" onclick="event.stopPropagation();deleteSingleProject('${escapeAttr(idStr)}')">🗑</button>
-            </div>
+            </div>` : ''}
         </div>`;
     }).join('');
 }
@@ -3529,13 +3605,14 @@ function renderProjectWorkspace() {
         activeProjectId = currentProj.id;
     }
 
+    const admin = isAdminRole();
     const tplMeta = getBinaryTemplateMeta(org);
     document.getElementById('mainSubtitle').textContent = currentProj
         ? `Проект № ${currentProj.projectNumber} • ${(currentProj.items || []).length} бала`
-        : 'Жаңы проект түзүү үчүн ＋ баскычын басыңыз';
+        : (admin ? 'Жаңы проект түзүү үчүн ＋ баскычын басыңыз' : 'Сакталган проекттер');
 
     const area = document.getElementById('messageArea');
-    const tplStatusBanner = tplMeta
+    const tplStatusBanner = admin ? (tplMeta
         ? `<div class="summary-pills" style="background:#eff6ff;border-color:#bfdbfe;">
             <div class="summary-pill blue-pill">🎨 Excel шаблон: <b>${escapeHTML(tplMeta.fileName)}</b></div>
             <button type="button" class="ws-btn slate" style="padding:5px 10px;font-size:12px;" onclick="document.getElementById('projectTemplateFileInput').click()">🔄 Шаблонду алмаштыруу</button>
@@ -3543,16 +3620,26 @@ function renderProjectWorkspace() {
         : `<div class="summary-pills" style="background:#fffbeb;border-color:#fde68a;">
             <div class="summary-pill amber-pill">💡 Кааласаңыз банктын Excel шаблонун жүктөңүз (түстөрү жана размерлери сакталат)</div>
             <button type="button" class="ws-btn amber" style="padding:6px 13px;font-size:12px;" onclick="document.getElementById('projectTemplateFileInput').click()">📥 Excel шаблон жүктөө</button>
-          </div>`;
+          </div>`) : '';
 
     if (!currentProj) {
+        if (__cloudSyncState === 'loading') {
+            area.innerHTML = `<div class="workspace-card">
+                <div class="welcome-box">
+                    <div class="welcome-icon"><span class="cloud-spinner" style="width:40px;height:40px;border-width:4px;"></span></div>
+                    <h2>Firebase базасынан проекттер жүктөлүүдө...</h2>
+                </div>
+            </div>`;
+            return;
+        }
         area.innerHTML = `<div class="workspace-card">
             ${tplStatusBanner}
+            ${buildAvailableCloudDataBanner(org, takrirYear)}
             <div class="welcome-box">
                 <div class="welcome-icon">📁</div>
                 <h2>${getOrgLabel(org)} — Проекттер</h2>
-                <p>Жаңы проект түзүү үчүн сол жактын астындагы <b>＋</b> баскычын басыңыз.</p>
-                <button type="button" class="ws-btn green" style="margin-top:12px;font-size:15px;padding:12px 22px;" onclick="openNewProjectModal()">＋ Жаңы проект түзүү</button>
+                <p>${admin ? 'Жаңы проект түзүү үчүн сол жактын астындагы <b>＋</b> баскычын басыңыз.' : 'Азырынча бул бөлүмдө проект жок.'}</p>
+                ${admin ? `<button type="button" class="ws-btn green" style="margin-top:12px;font-size:15px;padding:12px 22px;" onclick="openNewProjectModal()">＋ Жаңы проект түзүү</button>` : ''}
             </div>
         </div>`;
         return;
@@ -3574,7 +3661,9 @@ function renderProjectWorkspace() {
         <td>${escapeHTML(it.name || '—')}</td>
         <td>${escapeHTML(it.surname || '—')}</td>
         <td style="min-width:130px;">
-            <input class="inline-edit-input" style="font-weight:700;color:#008f72;" type="text" value="${escapeAttr(it.amount || '')}" placeholder="Amount..." onchange="updateProjectItemAmount('${escapeAttr(currentProj.id)}', ${idx}, this.value)">
+            ${admin
+                ? `<input class="inline-edit-input" style="font-weight:700;color:#008f72;" type="text" value="${escapeAttr(it.amount || '')}" placeholder="Amount..." onchange="updateProjectItemAmount('${escapeAttr(currentProj.id)}', ${idx}, this.value)">`
+                : `<span class="amount-cell">${it.amount ? formatMoney(it.amount) + ' сом' : '—'}</span>`}
         </td>
     </tr>`).join('');
 
@@ -3582,13 +3671,13 @@ function renderProjectWorkspace() {
         ${tplStatusBanner}
         <div class="workspace-toolbar">
             <div class="workspace-toolbar-left">
-                <button type="button" class="ws-btn green" onclick="openNewProjectModal()">＋ Жаңы проект</button>
+                ${admin ? `<button type="button" class="ws-btn green" onclick="openNewProjectModal()">＋ Жаңы проект</button>` : ''}
                 <button type="button" class="ws-btn emerald" onclick="exportProjectToExcel('${escapeAttr(currentProj.id)}', true)">📥 Excel көчүрүү</button>
                 <button type="button" class="ws-btn slate" onclick="exportProjectToExcel('${escapeAttr(currentProj.id)}', false)">🔓 Паролсуз көчүрүү</button>
-                <button type="button" class="ws-btn blue" onclick="editCurrentProjectNumbers('${escapeAttr(currentProj.id)}')">✏️ Оңдоо</button>
+                ${admin ? `<button type="button" class="ws-btn blue" onclick="editCurrentProjectNumbers('${escapeAttr(currentProj.id)}')">✏️ Оңдоо</button>` : ''}
             </div>
             <div class="workspace-toolbar-right">
-                <button type="button" class="ws-btn red" onclick="deleteSingleProject('${escapeAttr(currentProj.id)}')">🗑 Өчүрүү</button>
+                ${admin ? `<button type="button" class="ws-btn red" onclick="deleteSingleProject('${escapeAttr(currentProj.id)}')">🗑 Өчүрүү</button>` : ''}
             </div>
         </div>
         <div class="multi-search-panel" style="padding:10px 16px;">
@@ -3596,7 +3685,7 @@ function renderProjectWorkspace() {
                 <span style="font-size:15px;font-weight:800;color:#1e3a8a;">📌 Проект № ${escapeHTML(currentProj.projectNumber)}</span>
                 <span style="font-size:13px;color:#475569;">Балдар: <b>${items.length}</b></span>
                 <span style="font-size:13px;color:#008f72;font-weight:800;">💰 Жалпы сумма: ${formatMoney(projTotalSum)} сом</span>
-                <input class="inline-edit-input" style="max-width:210px;" type="text" value="${escapeAttr(currentProj.defaultAmount || '')}" placeholder="Баарына бир Amount..." onchange="applyGlobalAmountToProject('${escapeAttr(currentProj.id)}', this.value)">
+                ${admin ? `<input class="inline-edit-input" style="max-width:210px;" type="text" value="${escapeAttr(currentProj.defaultAmount || '')}" placeholder="Баарына бир Amount..." onchange="applyGlobalAmountToProject('${escapeAttr(currentProj.id)}', this.value)">` : ''}
             </div>
         </div>
         <div class="excel-grid-scroll">
@@ -4881,48 +4970,209 @@ async function pushAllDataToCloud(showFeedback = false) {
     }
 }
 
+let __cloudSyncState = 'idle'; // 'idle' | 'loading' | 'ready' | 'error'
+let __cloudSyncError = '';
+let __cloudSnapshotUnsubscribe = null;
+let __didAutoSelectCloudContext = false;
+
+function setCloudSyncStatus(state, message = '') {
+    __cloudSyncState = state;
+    __cloudSyncError = message || '';
+    const bar = document.getElementById('cloudSyncStatusBar');
+    const txt = document.getElementById('cloudSyncStatusText');
+    if (!bar || !txt) return;
+    bar.style.display = 'flex';
+    bar.className = 'cloud-sync-bar ' + (state === 'loading' ? 'loading' : state === 'error' ? 'error' : 'ready');
+    if (state === 'loading') {
+        txt.innerHTML = '<span class="cloud-spinner"></span> Firebase жүктөлүүдө...';
+    } else if (state === 'error') {
+        txt.textContent = '❌ Firebase: ' + (message || 'Ката');
+    } else {
+        const org = curatorMode;
+        const maxQ = getQuarterCountForOrg(org);
+        let qTotal = 0;
+        for (let q = 1; q <= maxQ; q++) qTotal += (getQuarterData(q, org).records || []).length;
+        const pTotal = getSavedProjects(org).length;
+        txt.textContent = `☁️ Firebase: ${qTotal} жазуу • ${pTotal} проект`;
+    }
+}
+
+function findPopulatedCloudContexts() {
+    const found = [];
+    const keys = takrirStore.keys();
+    const seen = new Set();
+    keys.forEach(k => {
+        const m = k.match(/^takrir_(?:quarter|projects)_(assafa|beitzakat)(?:_q\d+)?_(\d{4})$/);
+        if (!m) return;
+        const org = m[1];
+        const yr = Number(m[2]);
+        const val = takrirStore.get(k);
+        if (!val || val === '[]') return;
+        const id = `${org}_${yr}`;
+        if (!seen.has(id)) {
+            seen.add(id);
+            found.push({ org, year: yr });
+        }
+    });
+    return found;
+}
+
+function switchCloudContext(org, year) {
+    takrirYear = Number(year);
+    localStorage.setItem('takrir_year', String(takrirYear));
+    const yearEl = document.getElementById('userYear');
+    if (yearEl) yearEl.textContent = String(takrirYear);
+    setCuratorMode(org);
+}
+
+function buildAvailableCloudDataBanner(curOrg, curYear) {
+    const contexts = findPopulatedCloudContexts().filter(c => !(c.org === curOrg && c.year === curYear));
+    if (!contexts.length) return '';
+    const btns = contexts.map(c =>
+        `<button type="button" class="ws-btn blue" style="padding:5px 11px;font-size:12px;" onclick="switchCloudContext('${c.org}', ${c.year})">📂 ${getOrgLabel(c.org)} (${c.year}) ачуу</button>`
+    ).join(' ');
+    return `<div class="summary-pills" style="background:#eff6ff;border-color:#bfdbfe;">
+        <div class="summary-pill blue-pill">💡 Firebase'де башка жыл/уюм үчүн маалымат бар:</div>
+        ${btns}
+    </div>`;
+}
+
+function currentOrgHasAnyData(org = curatorMode) {
+    const maxQ = getQuarterCountForOrg(org);
+    for (let q = 1; q <= maxQ; q++) {
+        if ((getQuarterData(q, org).records || []).length > 0) return true;
+    }
+    if (getSavedProjects(org).length > 0) return true;
+    return false;
+}
+
+function applyFirestoreSnapshotDocs(docsById) {
+    const remoteKeys = new Set();
+    let changed = false;
+
+    docsById.forEach((data, docId) => {
+        if (!docId.startsWith('takrir_') || docId.includes('__chunk_')) return;
+        remoteKeys.add(docId);
+        let fullVal = null;
+        if (data.chunked) {
+            const cnt = Number(data.chunks || 0);
+            let combined = '';
+            let complete = cnt > 0;
+            for (let i = 0; i < cnt; i++) {
+                const partDoc = docsById.get(`${docId}__chunk_${i}`);
+                if (!partDoc || typeof partDoc.value !== 'string') { complete = false; break; }
+                combined += partDoc.value;
+            }
+            if (complete) fullVal = combined;
+        } else if (typeof data.value === 'string') {
+            fullVal = data.value;
+        }
+        if (fullVal !== null && takrirStore.get(docId) !== fullVal) {
+            takrirStore.set(docId, fullVal);
+            changed = true;
+        }
+    });
+
+    // Remove deleted cloud data keys locally so everyone sees identical state
+    const syncPrefixes = ['takrir_quarter_', 'takrir_projects_', 'takrir_kaffala_', 'takrir_pdf2excel_'];
+    takrirStore.keys().forEach(localKey => {
+        if (syncPrefixes.some(p => localKey.startsWith(p)) && !remoteKeys.has(localKey) && !__pendingCloudKeys.has(localKey)) {
+            delete window.__takrirKV[localKey];
+            try { localStorage.removeItem(localKey); } catch (e) {}
+            takrirStore._openDB().then(idb => {
+                if (!idb) return;
+                try { idb.transaction('kv', 'readwrite').objectStore('kv').delete(localKey); } catch (e) {}
+            });
+            changed = true;
+        }
+    });
+
+    // Auto-switch on first load if current org/year is empty but cloud has data elsewhere
+    if (!__didAutoSelectCloudContext) {
+        __didAutoSelectCloudContext = true;
+        if (!currentOrgHasAnyData(curatorMode)) {
+            const avail = findPopulatedCloudContexts();
+            if (avail.length > 0) {
+                takrirYear = avail[0].year;
+                localStorage.setItem('takrir_year', String(takrirYear));
+                const yearEl = document.getElementById('userYear');
+                if (yearEl) yearEl.textContent = String(takrirYear);
+                curatorMode = avail[0].org;
+                localStorage.setItem('takrir_curator_mode_v3', curatorMode);
+                const sel = document.getElementById('curatorSelect');
+                if (sel) sel.value = curatorMode;
+                changed = true;
+            }
+        }
+    }
+
+    setCloudSyncStatus('ready');
+    if (changed || __cloudSyncState === 'ready') {
+        updateTabCounters();
+        renderCurrentView();
+        setCloudSyncStatus('ready');
+    }
+    return changed;
+}
+
+function stopCloudRealtimeSync() {
+    if (__cloudSnapshotUnsubscribe) {
+        try { __cloudSnapshotUnsubscribe(); } catch (e) {}
+        __cloudSnapshotUnsubscribe = null;
+    }
+}
+
+function startCloudRealtimeSync() {
+    if (!db) {
+        setCloudSyncStatus('error', 'Firebase туташкан жок');
+        return;
+    }
+    stopCloudRealtimeSync();
+    setCloudSyncStatus('loading');
+    renderCurrentView();
+
+    __cloudSnapshotUnsubscribe = db.collection(FIRESTORE_COLLECTION).onSnapshot(
+        (snap) => {
+            const docsById = new Map();
+            snap.forEach(doc => docsById.set(doc.id, doc.data() || {}));
+            applyFirestoreSnapshotDocs(docsById);
+        },
+        (err) => {
+            console.error('Firebase realtime error:', err);
+            const msg = (err && err.code === 'permission-denied')
+                ? 'Firebase Firestore Rules уруксаты жабык (permission-denied)'
+                : (err?.message || 'Тармак катасы');
+            setCloudSyncStatus('error', msg);
+            renderCurrentView();
+        }
+    );
+}
+
 async function pullAllDataFromCloud(showFeedback = false) {
-    if (!db) return false;
+    if (!db) {
+        setCloudSyncStatus('error', 'Firebase туташкан жок');
+        return false;
+    }
+    setCloudSyncStatus('loading');
     try {
         const snap = await db.collection(FIRESTORE_COLLECTION).get({ source: 'default' });
-        if (snap.empty) return false;
-
         const docsById = new Map();
         snap.forEach(doc => {
             docsById.set(doc.id, doc.data() || {});
         });
-
-        let changed = false;
-        docsById.forEach((data, docId) => {
-            if (!docId.startsWith('takrir_') || docId.includes('__chunk_')) return;
-            let fullVal = null;
-            if (data.chunked) {
-                const cnt = Number(data.chunks || 0);
-                let combined = '';
-                let complete = cnt > 0;
-                for (let i = 0; i < cnt; i++) {
-                    const partDoc = docsById.get(`${docId}__chunk_${i}`);
-                    if (!partDoc || typeof partDoc.value !== 'string') { complete = false; break; }
-                    combined += partDoc.value;
-                }
-                if (complete) fullVal = combined;
-            } else if (typeof data.value === 'string') {
-                fullVal = data.value;
-            }
-            if (fullVal !== null) {
-                takrirStore.set(docId, fullVal);
-                changed = true;
-            }
-        });
-
-        if (changed) {
-            updateTabCounters();
-            renderCurrentView();
-            if (showFeedback) showToast('✅ Firebase базасынан маалыматтар жүктөлдү!');
+        const changed = applyFirestoreSnapshotDocs(docsById);
+        if (showFeedback) {
+            showToast(snap.empty ? 'ℹ️ Firebase базасы азырынча бош.' : '✅ Firebase базасынан маалыматтар жүктөлдү!');
         }
         return changed;
     } catch (e) {
-        console.warn('Firebase load warning:', e);
+        console.error('Firebase load error:', e);
+        const msg = (e && e.code === 'permission-denied')
+            ? 'Firestore Rules уруксаты жабык'
+            : (e?.message || 'Жүктөө катасы');
+        setCloudSyncStatus('error', msg);
+        renderCurrentView();
+        if (showFeedback) showToast('❌ Firebase катасы: ' + msg);
         return false;
     }
 }
@@ -5029,7 +5279,7 @@ document.addEventListener("DOMContentLoaded", async function() {
         applyRolePermissions();
         setCuratorMode(curatorMode);
         setFileFilter(fileFilter);
-        pullAllDataFromCloud(false);
+        startCloudRealtimeSync();
     } else {
         document.getElementById('loginScreenOverlay').style.display = 'flex';
         document.getElementById('qrSectionWrapper').style.display = 'none';
