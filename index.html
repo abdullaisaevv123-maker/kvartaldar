@@ -869,6 +869,19 @@ body.dark-mode .clean-table tfoot td.total-cell{background:#172554 !important;co
     outline-offset:-2px;
     background:#ffffff !important;
 }
+.ved-editable-header{
+    cursor:text;
+    transition:background 0.12s;
+}
+.ved-editable-header:hover{
+    background:#e2e8f0 !important;
+}
+.ved-editable-header:focus{
+    outline:2px solid #00a884;
+    outline-offset:-2px;
+    background:#ffffff !important;
+    color:#0f172a !important;
+}
 @media(max-width:850px){
     .sidebar{width:100%;min-width:0;max-width:100%;}
     .main{display:none;}
@@ -3527,8 +3540,8 @@ function findHeaderIndex(headers, aliases) {
 }
 
 const VEDOMOST_ALIASES = {
-    file_number: ['№ и т', '№ и т.', 'internal no', 'файл №', 'файл№', 'файл номер', 'file_number', 'رقم الملف'],
-    child_name: ['ф. и. о ребенка', 'ф.и.о ребенка', 'фио ребенка', 'ребенок', 'имя ребенка', 'اسم اليتيم'],
+    file_number: ['№ и т', '№ и т.', 'internal no', 'внутренний номер', 'внутренный номер', 'внутрынный номер', 'внутр. номер', 'внутр номер', 'внутренний №', 'внутренный №', 'внутр', 'файл №', 'файл№', 'файл номер', 'файл номери', 'file_number', 'رقم الملف'],
+    child_name: ['ф. и. о ребенка', 'ф.и.о ребенка', 'фио ребенка', 'ф. и. о нуждающихся', 'ф.и.о нуждающихся', 'фио нуждающихся', 'нуждающихся', 'ребенок', 'имя ребенка', 'اسم اليتيم'],
     account: ['банковский счет', 'payment account', 'счет', 'реквизит', 'реквизиты', 'номер счета'],
     recipient_name: ['имя получателя', 'имя получател', 'name'],
     recipient_surname: ['фамилия получателя', 'фамиля получатель', 'фамилия получател', 'surname'],
@@ -3761,8 +3774,8 @@ function normalizeVedomostFileNumber(val) {
 
 function detectVedomostColMap(headers) {
     return {
-        file_number: findHeaderIndex(headers, ['№ и т', '№ит', 'номер и т', 'файл №', 'файл номери', 'internal no', 'file number']),
-        child_name: findHeaderIndex(headers, ['ф. и. о ребенка', 'фио ребенка', 'ф и о ребенка', 'баланын аты', 'имя ребенка', 'ребенок']),
+        file_number: findHeaderIndex(headers, ['№ и т', '№ит', 'номер и т', 'внутренний номер', 'внутренный номер', 'внутрынный номер', 'внутр. номер', 'внутр номер', 'внутренний №', 'внутренный №', 'внутр', 'файл №', 'файл номери', 'internal no', 'file number']),
+        child_name: findHeaderIndex(headers, ['ф. и. о ребенка', 'фио ребенка', 'ф и о ребенка', 'ф. и. о нуждающихся', 'фио нуждающихся', 'ф и о нуждающихся', 'нуждающихся', 'баланын аты', 'имя ребенка', 'ребенок']),
         curator: findHeaderIndex(headers, ['куратор', 'curator'])
     };
 }
@@ -3841,12 +3854,46 @@ function getUnifiedVedomostData(org = curatorMode) {
     if (org === 'aszakat') {
         return mergeVedomostPayloads([getUnifiedVedomostData('assafa'), getUnifiedVedomostData('beitzakat')]);
     }
+    let res = null;
     try {
         const raw = JSON.parse(takrirStore.get(vedomostStorageKey(org)) || 'null');
-        return mergeVedomostPayloads(raw);
+        res = mergeVedomostPayloads(raw);
     } catch (e) {
-        return mergeVedomostPayloads(null);
+        res = mergeVedomostPayloads(null);
     }
+    if (org === 'beitzakat' && res.rows.length > 0) {
+        const asVed = getUnifiedVedomostData('assafa');
+        const asFnIdx = Number.isInteger(asVed?.colMap?.file_number) ? asVed.colMap.file_number : -1;
+        const asCurIdx = Number.isInteger(asVed?.colMap?.curator) ? asVed.colMap.curator : -1;
+        const bzFnIdx = Number.isInteger(res?.colMap?.file_number) ? res.colMap.file_number : -1;
+        if (asFnIdx >= 0 && asCurIdx >= 0 && bzFnIdx >= 0) {
+            const asCurMap = new Map();
+            (asVed.rows || []).forEach(r => {
+                const fn = normalizeVedomostFileNumber(r[asFnIdx]);
+                const cur = String(r[asCurIdx] ?? '').trim();
+                if (fn && cur && !asCurMap.has(fn)) asCurMap.set(fn, cur);
+            });
+            if (asCurMap.size > 0) {
+                let bzCurIdx = Number.isInteger(res?.colMap?.curator) ? res.colMap.curator : -1;
+                if (bzCurIdx < 0) {
+                    bzCurIdx = res.headers.length;
+                    res.headers.push('Куратор');
+                    res.colMap.curator = bzCurIdx;
+                    res.rows.forEach(r => { while (r.length < res.headers.length) r.push(''); });
+                }
+                res.rows.forEach(r => {
+                    const existingCur = String(r[bzCurIdx] ?? '').trim();
+                    if (!existingCur) {
+                        const fn = normalizeVedomostFileNumber(r[bzFnIdx]);
+                        if (fn && asCurMap.has(fn)) {
+                            r[bzCurIdx] = asCurMap.get(fn);
+                        }
+                    }
+                });
+            }
+        }
+    }
+    return res;
 }
 
 function saveUnifiedVedomostData(dataObj, org = curatorMode, rerenderCounters = true) {
@@ -3870,7 +3917,7 @@ function parseVedomostWorkbook(wb, fileName) {
     let headerRowIdx = 0;
     for (let i = 0; i < Math.min(20, aoa.length); i++) {
         const norm = (aoa[i] || []).map(c => normalizeHeaderName(c));
-        if (norm.some(x => x.includes('ф. и. о ребенка') || x.includes('фио ребенка') || x.includes('№ и т') || x.includes('банковский счет') || x.includes('internal no'))) {
+        if (norm.some(x => x.includes('ф. и. о ребенка') || x.includes('фио ребенка') || x.includes('№ и т') || x.includes('внутр') || x.includes('банковский счет') || x.includes('internal no'))) {
             headerRowIdx = i;
             break;
         }
@@ -3961,6 +4008,18 @@ function updateVedomostCell(origRowIdx, colIdx, newVal) {
     if (ved.rows[origRowIdx][colIdx] === cleanVal) return;
     ved.rows[origRowIdx][colIdx] = cleanVal;
     saveUnifiedVedomostData(ved, curatorMode, false);
+}
+
+function updateVedomostHeader(colIdx, newTitle) {
+    if (!isAdminRole() || curatorMode === 'aszakat') return;
+    const ved = getUnifiedVedomostData(curatorMode);
+    if (!Array.isArray(ved.headers) || colIdx < 0 || colIdx >= ved.headers.length) return;
+    const cleanTitle = String(newTitle ?? '').trim();
+    if (!cleanTitle || ved.headers[colIdx] === cleanTitle) return;
+    ved.headers[colIdx] = cleanTitle;
+    ved.colMap = detectVedomostColMap(ved.headers);
+    saveUnifiedVedomostData(ved, curatorMode, false);
+    showToast(`✅ Мамыча аты «${cleanTitle}» болуп сакталды!`);
 }
 
 function renderVedomostSidebar() {
@@ -4204,7 +4263,9 @@ function renderVedomostWorkspace() {
         <div id="vedomostGridScroll" class="excel-grid-scroll" onscroll="handleVedomostScrollLoad(this)">
             <table class="clean-table">
                 <thead>
-                    <tr>${headers.map(h => `<th>${escapeHTML(h)}</th>`).join('')}</tr>
+                    <tr>${headers.map((h, cIdx) => admin
+                        ? `<th class="ved-editable-header" contenteditable="true" title="Өзгөртүү үчүн басыңыз" onblur="updateVedomostHeader(${cIdx}, this.textContent)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${escapeHTML(h)}</th>`
+                        : `<th>${escapeHTML(h)}</th>`).join('')}</tr>
                 </thead>
                 <tbody id="vedomostTbody">${rowsHtml.length ? rowsHtml : `<tr><td colspan="${Math.max(1, headers.length)}" style="padding:32px;text-align:center;color:#667781;">Маалымат табылган жок</td></tr>`}</tbody>
             </table>
@@ -4222,7 +4283,7 @@ function exportVedomostExcel() {
         const s = String(cell ?? '').trim();
         if (!s) return '';
         const hNorm = normalizeHeaderName(headers[cIdx] || '');
-        if ((hNorm === '№' || hNorm.includes('№ и т') || hNorm === 'день' || hNorm === 'месяц' || hNorm === 'год') && /^\d+$/.test(s)) {
+        if ((hNorm === '№' || hNorm.includes('№ и т') || hNorm.includes('внутр') || hNorm === 'день' || hNorm === 'месяц' || hNorm === 'год') && /^\d+$/.test(s)) {
             return Number(s);
         }
         return cell;
