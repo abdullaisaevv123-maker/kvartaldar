@@ -856,6 +856,51 @@ body.dark-mode .clean-table tfoot td.total-cell{background:#172554 !important;co
 .file-filters.four-tabs{
     grid-template-columns:repeat(4,1fr);
 }
+.file-filters.wa-pills{
+    display:flex !important;
+    align-items:center;
+    gap:8px;
+    padding:8px 12px;
+    background:#ffffff;
+    border-bottom:1px solid #e9edef;
+}
+.file-filters.wa-pills .filter-btn{
+    flex:0 0 auto;
+    flex-direction:row;
+    align-items:center;
+    gap:6px;
+    padding:6px 14px;
+    border-radius:999px;
+    font-size:13px;
+    font-weight:600;
+    background:#f0f2f5;
+    color:#54656f;
+    border:0;
+}
+.file-filters.wa-pills .filter-btn:hover{
+    background:#e5e7eb;
+}
+.file-filters.wa-pills .filter-btn.active{
+    background:#d9fdd3;
+    color:#008069;
+    box-shadow:none;
+}
+.file-filters.wa-pills .filter-btn small{
+    background:rgba(0,0,0,0.08);
+    color:inherit;
+    padding:1px 6px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:700;
+}
+.file-filters.wa-pills .filter-btn.active small{
+    background:rgba(0,128,105,0.16);
+    color:#008069;
+}
+.file-filters.wa-pills .filter-btn[data-filter="oplata"]{order:1;}
+.file-filters.wa-pills .filter-btn[data-filter="project"]{order:2;}
+body.dark-mode .file-filters.wa-pills .filter-btn{background:#202c33 !important;color:#aebac1 !important;}
+body.dark-mode .file-filters.wa-pills .filter-btn.active{background:#0a332c !important;color:#25d366 !important;}
 .ved-editable-cell{
     min-width:75px;
     transition:background 0.12s;
@@ -1846,8 +1891,9 @@ const firebaseConfig = {
 };
 let db = null;
 const FIRESTORE_COLLECTION = 'takrir_store';
-const FIRESTORE_CHUNK_SIZE = 700000;
+const FIRESTORE_CHUNK_SIZE = 250000;
 const __pendingCloudKeys = new Set();
+const __activeCloudPushKeys = new Set();
 let __cloudPushTimer = null;
 try {
     if (window.firebase) {
@@ -2085,7 +2131,7 @@ function isAdminRole() {
 function getAllowedTabsForCurrentContext() {
     const admin = isAdminRole();
     if (!admin) {
-        return ['oplata'];
+        return ['oplata', 'project'];
     }
     if (curatorMode === 'aszakat') {
         return ['oplata'];
@@ -2101,7 +2147,7 @@ function applyRolePermissions() {
     if (!admin) {
         curatorMode = 'assafa';
         localStorage.setItem('takrir_curator_mode_v3', 'assafa');
-        fileFilter = 'oplata';
+        if (!['oplata', 'project'].includes(fileFilter)) fileFilter = 'oplata';
     }
     const curSel = document.getElementById('curatorSelect');
     if (curSel) {
@@ -2138,9 +2184,10 @@ function applyRolePermissions() {
 
     const filtersWrap = document.getElementById('fileFilters');
     if (filtersWrap) {
-        filtersWrap.style.display = (!admin || curatorMode === 'aszakat') ? 'none' : 'grid';
-        filtersWrap.classList.toggle('three-tabs', allowed.length === 3);
-        filtersWrap.classList.toggle('four-tabs', allowed.length === 4);
+        filtersWrap.style.display = (admin && curatorMode === 'aszakat') ? 'none' : (admin ? 'grid' : 'flex');
+        filtersWrap.classList.toggle('wa-pills', !admin);
+        filtersWrap.classList.toggle('three-tabs', admin && allowed.length === 3);
+        filtersWrap.classList.toggle('four-tabs', admin && allowed.length === 4);
     }
 
     if (!allowed.includes(fileFilter)) {
@@ -3156,7 +3203,7 @@ async function generateStyledXlsxFromTemplateBuffer(templateBuffer, items, optio
         }
         rEl.appendChild(makeInlineCell('F', currentRowNum, defaultCurr, cellStyles['F'] || '8'));
         // Payment Date (демейки бош же бүгүнкү күн)
-        const dtVal = (options.defaultPayDate !== undefined && options.defaultPayDate !== '') ? String(options.defaultPayDate) : '';
+        const dtVal = (item.payment_date !== undefined && item.payment_date !== '') ? String(item.payment_date) : ((options.defaultPayDate !== undefined && options.defaultPayDate !== '') ? String(options.defaultPayDate) : '');
         rEl.appendChild(makeInlineCell(colLetters.payDate, currentRowNum, dtVal, cellStyles[colLetters.payDate] || '10'));
         rEl.appendChild(makeInlineCell(colLetters.name, currentRowNum, item.name || '', cellStyles[colLetters.name] || '8'));
         rEl.appendChild(makeInlineCell(colLetters.surname, currentRowNum, item.surname || '', cellStyles[colLetters.surname] || '8'));
@@ -5281,6 +5328,7 @@ function createNewProjectFromModal() {
 }
 
 function openSavedProject(projId) {
+    if (String(activeProjectId) !== String(projId)) projectCuratorFilter = '__all__';
     activeProjectId = projId;
     document.getElementById("appShell").classList.add("chat-open");
     renderProjectSidebar();
@@ -5392,6 +5440,57 @@ function renderProjectSidebar() {
     }).join('');
 }
 
+function getSortedProjectItemsWithIndex(items, org = curatorMode) {
+    const vedMap = buildVedomostLookupMap(org);
+    const enriched = (items || []).map((it, origIdx) => {
+        const vedInfo = vedMap.get(normalizeVedomostFileNumber(it.internal_no)) || {};
+        const childName = String(it.child_name || vedInfo.child_name || '').trim();
+        const curatorName = String(it.curator || vedInfo.curator || '').trim();
+        return { it, origIdx, childName, curatorName };
+    });
+
+    const curatorCounts = new Map();
+    enriched.forEach(x => {
+        if (x.curatorName) {
+            curatorCounts.set(x.curatorName, (curatorCounts.get(x.curatorName) || 0) + 1);
+        }
+    });
+
+    enriched.sort((a, b) => {
+        const aHas = a.curatorName !== '';
+        const bHas = b.curatorName !== '';
+        if (aHas !== bHas) return aHas ? -1 : 1;
+        if (aHas && bHas) {
+            const cntA = curatorCounts.get(a.curatorName) || 0;
+            const cntB = curatorCounts.get(b.curatorName) || 0;
+            if (cntA !== cntB) return cntA - cntB;
+            const cmpCur = a.curatorName.localeCompare(b.curatorName, 'ky');
+            if (cmpCur !== 0) return cmpCur;
+        }
+        return String(a.it.internal_no || '').localeCompare(String(b.it.internal_no || ''), undefined, { numeric: true });
+    });
+
+    return enriched;
+}
+
+let projectCuratorFilter = '__all__';
+
+function setProjectCuratorFilter(val) {
+    projectCuratorFilter = val || '__all__';
+    renderProjectWorkspace();
+}
+
+function copyProjectCuratorNumbers(numsText) {
+    if (!numsText) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(numsText).then(() => {
+            showToast('✅ Файл номерлер көчүрүлдү!');
+        }).catch(() => {
+            showToast('⚠️ Көчүрүү мүмкүн болгон жок.');
+        });
+    }
+}
+
 function renderProjectWorkspace() {
     const org = curatorMode;
     document.getElementById('mainHeaderAvatar').textContent = '📁';
@@ -5441,53 +5540,87 @@ function renderProjectWorkspace() {
     }
 
     const items = currentProj.items || [];
-    const vedMap = buildVedomostLookupMap(org);
+    const sortedEntries = getSortedProjectItemsWithIndex(items, org);
+
+    const curatorOrder = [];
+    const curatorCountMap = new Map();
+    let emptyCuratorCount = 0;
+    sortedEntries.forEach(({ curatorName }) => {
+        if (curatorName) {
+            if (!curatorCountMap.has(curatorName)) curatorOrder.push(curatorName);
+            curatorCountMap.set(curatorName, (curatorCountMap.get(curatorName) || 0) + 1);
+        } else {
+            emptyCuratorCount++;
+        }
+    });
+
+    const validCuratorKeys = new Set(['__all__', ...curatorOrder]);
+    if (emptyCuratorCount > 0) validCuratorKeys.add('__empty__');
+    if (!validCuratorKeys.has(projectCuratorFilter)) projectCuratorFilter = '__all__';
+
+    const visibleEntries = sortedEntries.filter(({ curatorName }) => {
+        if (projectCuratorFilter === '__all__') return true;
+        if (projectCuratorFilter === '__empty__') return !curatorName;
+        return curatorName === projectCuratorFilter;
+    });
+
     let projTotalSum = 0;
-    items.forEach(it => {
+    visibleEntries.forEach(({ it }) => {
         const v = parseExactMoneyValue(it.amount);
         if (!isNaN(v)) projTotalSum += v;
     });
 
-    const rowsHtml = items.map((it, idx) => {
-        const vedInfo = vedMap.get(normalizeVedomostFileNumber(it.internal_no)) || {};
-        const childName = it.child_name || vedInfo.child_name || '—';
-        const curatorName = it.curator || vedInfo.curator || '—';
-        return `<tr>
+    const curatorPillsHtml = (curatorOrder.length > 0 || emptyCuratorCount > 0) ? `
+        <button type="button" class="ws-btn ${projectCuratorFilter === '__all__' ? 'green' : 'slate'}" style="padding:5px 10px;font-size:12px;" onclick="setProjectCuratorFilter('__all__')">Баары <b>${sortedEntries.length}</b></button>
+        ${curatorOrder.map(cName => `<button type="button" class="ws-btn ${projectCuratorFilter === cName ? 'blue' : 'slate'}" style="padding:5px 10px;font-size:12px;" onclick="setProjectCuratorFilter('${escapeAttr(cName)}')">${escapeHTML(cName)} <b>${curatorCountMap.get(cName)}</b></button>`).join('')}
+        ${emptyCuratorCount > 0 ? `<button type="button" class="ws-btn ${projectCuratorFilter === '__empty__' ? 'amber' : 'slate'}" style="padding:5px 10px;font-size:12px;" onclick="setProjectCuratorFilter('__empty__')">Куратор жок <b>${emptyCuratorCount}</b></button>` : ''}
+    ` : '';
+
+    const selectedNumsList = visibleEntries.map(x => x.it.internal_no).filter(Boolean).join(' ');
+    const selectedCuratorNumsBanner = (projectCuratorFilter !== '__all__' && visibleEntries.length > 0) ? `
+        <div class="summary-pills" style="background:#eff6ff;border-color:#bfdbfe;align-items:center;">
+            <div class="summary-pill blue-pill">👤 <b>${escapeHTML(projectCuratorFilter === '__empty__' ? 'Куратор жок' : projectCuratorFilter)}</b> (${visibleEntries.length} бала) — Файл №: <b style="user-select:all;">${escapeHTML(selectedNumsList)}</b></div>
+            <button type="button" class="ws-btn blue" style="padding:4px 10px;font-size:12px;" onclick="copyProjectCuratorNumbers('${escapeAttr(selectedNumsList)}')">📋 Номерлерди көчүрүү</button>
+        </div>` : '';
+
+    const rowsHtml = visibleEntries.map(({ it, origIdx, childName, curatorName }, idx) => `<tr>
         <td>${idx + 1}</td>
         <td><b>${escapeHTML(it.internal_no)}</b></td>
-        <td>${escapeHTML(childName)}</td>
+        <td>${escapeHTML(childName || '—')}</td>
         <td style="font-family:monospace;">${escapeHTML(it.payment_account || '—')}</td>
         <td>${escapeHTML(it.name || '—')}</td>
         <td>${escapeHTML(it.surname || '—')}</td>
         <td style="min-width:130px;">
             ${admin
-                ? `<input class="inline-edit-input" style="font-weight:700;color:#008f72;" type="text" value="${escapeAttr(it.amount || '')}" placeholder="Amount..." onchange="updateProjectItemAmount('${escapeAttr(currentProj.id)}', ${idx}, this.value)">`
+                ? `<input class="inline-edit-input" style="font-weight:700;color:#008f72;" type="text" value="${escapeAttr(it.amount || '')}" placeholder="Amount..." onchange="updateProjectItemAmount('${escapeAttr(currentProj.id)}', ${origIdx}, this.value)">`
                 : `<span class="amount-cell">${it.amount ? formatMoney(it.amount) + ' сом' : '—'}</span>`}
         </td>
-        <td>${escapeHTML(curatorName)}</td>
-    </tr>`;
-    }).join('');
+        <td>${escapeHTML(curatorName || '—')}</td>
+    </tr>`).join('');
 
     area.innerHTML = `<div class="workspace-card">
         ${tplStatusBanner}
         <div class="workspace-toolbar">
-            <div class="workspace-toolbar-left">
+            <div class="workspace-toolbar-left" style="flex-wrap:wrap;align-items:center;">
                 ${admin ? `<button type="button" class="ws-btn green" onclick="openNewProjectModal()">＋ Жаңы проект</button>` : ''}
-                <button type="button" class="ws-btn emerald" onclick="exportProjectToExcel('${escapeAttr(currentProj.id)}', false)">📥 Excel көчүрүү</button>
+                ${admin ? `<button type="button" class="ws-btn emerald" onclick="exportProjectToExcel('${escapeAttr(currentProj.id)}', false)">📥 Excel көчүрүү</button>` : ''}
                 ${admin ? `<button type="button" class="ws-btn blue" onclick="editCurrentProjectNumbers('${escapeAttr(currentProj.id)}')">✏️ Оңдоо</button>` : ''}
+                ${curatorPillsHtml}
             </div>
             <div class="workspace-toolbar-right">
                 ${admin ? `<button type="button" class="ws-btn red" onclick="deleteSingleProject('${escapeAttr(currentProj.id)}')">🗑 Өчүрүү</button>` : ''}
             </div>
         </div>
+        ${selectedCuratorNumsBanner}
         <div class="multi-search-panel" style="padding:10px 16px;">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
                 <span style="font-size:15px;font-weight:800;color:#1e3a8a;">📌 Проект № ${escapeHTML(currentProj.projectNumber)}</span>
-                <span style="font-size:13px;color:#475569;">Балдар: <b>${items.length}</b></span>
+                <span style="font-size:13px;color:#475569;">Балдар: <b>${visibleEntries.length}</b></span>
                 <span style="font-size:13px;color:#008f72;font-weight:800;">💰 Жалпы сумма: ${formatMoney(projTotalSum)} сом</span>
-                ${admin ? `<input class="inline-edit-input" style="max-width:210px;" type="text" value="${escapeAttr(currentProj.defaultAmount || '')}" placeholder="Баарына бир Amount..." onchange="applyGlobalAmountToProject('${escapeAttr(currentProj.id)}', this.value)">` : ''}
+                ${admin ? `<input class="inline-edit-input" style="max-width:200px;" type="text" value="${escapeAttr(currentProj.defaultAmount || '')}" placeholder="Баарына бир Amount..." onchange="applyGlobalAmountToProject('${escapeAttr(currentProj.id)}', this.value)">
+                <input class="inline-edit-input" style="max-width:170px;" type="text" value="${escapeAttr(currentProj.defaultDate || '')}" placeholder="📅 Дата (кааласаңыз)..." onchange="applyGlobalDateToProject('${escapeAttr(currentProj.id)}', this.value)">` : ''}
             </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:4px;">
+            ${admin ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:4px;">
                 <span style="font-size:12px;font-weight:700;color:#334155;">🏦 Счеттор кайсы кварталдан алынат:</span>
                 ${['all', ...Array.from({ length: getQuarterCountForOrg(org) }, (_, i) => String(i + 1))].map(val => {
                     const active = String(getAccountSourceQuarter(org)) === val;
@@ -5495,7 +5628,7 @@ function renderProjectWorkspace() {
                     return `<button type="button" class="ws-btn ${active ? 'green' : 'slate'}" style="padding:5px 10px;font-size:12px;" onclick="selectAccountSourceQuarter('${val}', true)">${active ? '✓ ' : ''}${label}</button>`;
                 }).join('')}
                 <button type="button" class="ws-btn blue" style="padding:5px 10px;font-size:12px;" onclick="recheckProjectAccountsFromSelectedQuarter('${escapeAttr(currentProj.id)}', true)">🔄 Счетторду текшерүү</button>
-            </div>
+            </div>` : ''}
         </div>
         <div class="excel-grid-scroll">
             <table class="clean-table">
@@ -5548,6 +5681,18 @@ function applyGlobalAmountToProject(projId, valRaw) {
     projects[pIdx].items = (projects[pIdx].items || []).map(it => ({ ...it, amount: amtStr }));
     saveSavedProjects(projects, curatorMode);
     renderProjectWorkspace();
+}
+
+function applyGlobalDateToProject(projId, valRaw) {
+    const projects = getSavedProjects(curatorMode);
+    const pIdx = projects.findIndex(p => String(p.id) === String(projId));
+    if (pIdx < 0) return;
+    const dateStr = String(valRaw ?? '').trim();
+    projects[pIdx].defaultDate = dateStr;
+    projects[pIdx].items = (projects[pIdx].items || []).map(it => ({ ...it, payment_date: dateStr }));
+    saveSavedProjects(projects, curatorMode);
+    renderProjectWorkspace();
+    showToast(dateStr ? `📅 Баарына «${dateStr}» датасы коюлду!` : '📅 Дата тазаланды');
 }
 
 
@@ -5822,22 +5967,23 @@ async function exportProjectToExcel(projId, usePassword = false) {
     const outFileName = buildProjectExportFileName(proj);
     let plainXlsxBuf = null;
 
+    const sortedExportItems = getSortedProjectItemsWithIndex(proj.items, curatorMode).map(x => x.it);
     const binTpl = await getBinaryTemplateFromIDB(curatorMode, takrirYear);
     if (binTpl && binTpl.buffer) {
         try {
-            const styledBlob = await generateStyledXlsxFromTemplateBuffer(binTpl.buffer, proj.items);
+            const styledBlob = await generateStyledXlsxFromTemplateBuffer(binTpl.buffer, sortedExportItems, { defaultPayDate: proj.defaultDate || '' });
             plainXlsxBuf = await styledBlob.arrayBuffer();
         } catch (err) { console.error(err); }
     }
 
     if (!plainXlsxBuf) {
-        const exportRows = proj.items.map((it, idx) => ({
+        const exportRows = sortedExportItems.map((it, idx) => ({
             '№': idx + 1,
             'Internal No': it.internal_no,
             'Баланын аты': it.child_name || '',
             'Payment Account': it.payment_account || '',
             'Amount': (it.amount !== undefined && String(it.amount).trim() !== '') ? Number(it.amount) : '',
-            'Payment Date': '',
+            'Payment Date': it.payment_date || proj.defaultDate || '',
             'Name': it.name || '',
             'Surname': it.surname || ''
         }));
@@ -6228,7 +6374,7 @@ function renderOplataWorkspace() {
             <div class="multi-search-actions">
                 <button type="button" class="ws-btn green" onclick="runOplataSearch()">🔎 Издөө</button>
                 <button type="button" class="ws-btn blue" onclick="showAllOplataMatches()">📋 Баарын көрсөтүү</button>
-                <button type="button" class="ws-btn emerald" onclick="exportOplataExcel()">📤 Excel көчүрүү (${rows.length})</button>
+                ${isAdminRole() ? `<button type="button" class="ws-btn emerald" onclick="exportOplataExcel()">📤 Excel көчүрүү (${rows.length})</button>` : ''}
             </div>
         </div>
         <div id="oplataGridScroll" class="excel-grid-scroll" onscroll="window.__handleOplataScroll && window.__handleOplataScroll(this)">
@@ -6985,13 +7131,19 @@ async function pushAllDataToCloud(showFeedback = false) {
             ? Array.from(__pendingCloudKeys)
             : takrirStore.keys().filter(k => k && k.startsWith('takrir_') && k !== 'takrir_gh_token');
         __pendingCloudKeys.clear();
-        for (const k of keysToPush) {
-            const val = takrirStore.get(k);
-            if (val === null || val === undefined) {
-                await deleteKeyFromFirestore(k);
-            } else {
-                await writeKeyToFirestore(k, String(val));
+        keysToPush.forEach(k => __activeCloudPushKeys.add(k));
+        try {
+            for (const k of keysToPush) {
+                const val = takrirStore.get(k);
+                if (val === null || val === undefined) {
+                    await deleteKeyFromFirestore(k);
+                } else {
+                    await writeKeyToFirestore(k, String(val));
+                }
+                __activeCloudPushKeys.delete(k);
             }
+        } finally {
+            keysToPush.forEach(k => __activeCloudPushKeys.delete(k));
         }
         if (showFeedback && keysToPush.length > 0) {
             showToast('☁️ Firebase базасына сакталды!');
@@ -7106,7 +7258,7 @@ function applyFirestoreSnapshotDocs(docsById) {
         } else if (typeof data.value === 'string') {
             fullVal = data.value;
         }
-        if (fullVal !== null && takrirStore.get(docId) !== fullVal) {
+        if (fullVal !== null && !__pendingCloudKeys.has(docId) && !__activeCloudPushKeys.has(docId) && takrirStore.get(docId) !== fullVal) {
             takrirStore.set(docId, fullVal);
             changed = true;
         }
@@ -7115,7 +7267,7 @@ function applyFirestoreSnapshotDocs(docsById) {
     // Remove deleted cloud data keys locally so everyone sees identical state
     const syncPrefixes = ['takrir_quarter_', 'takrir_vedomost_', 'takrir_projects_', 'takrir_kaffala_', 'takrir_pdf2excel_'];
     takrirStore.keys().forEach(localKey => {
-        if (syncPrefixes.some(p => localKey.startsWith(p)) && !remoteKeys.has(localKey) && !__pendingCloudKeys.has(localKey)) {
+        if (syncPrefixes.some(p => localKey.startsWith(p)) && !remoteKeys.has(localKey) && !__pendingCloudKeys.has(localKey) && !__activeCloudPushKeys.has(localKey)) {
             delete window.__takrirKV[localKey];
             try { localStorage.removeItem(localKey); } catch (e) {}
             takrirStore._openDB().then(idb => {
@@ -7147,10 +7299,15 @@ function applyFirestoreSnapshotDocs(docsById) {
     }
 
     if (isAdminRole()) ensureGlobalTemplateSyncedToFirebase();
+    const wasLoading = (__cloudSyncState === 'loading');
     setCloudSyncStatus('ready');
-    if (changed || __cloudSyncState === 'ready') {
+    if (changed || wasLoading) {
         updateTabCounters();
-        renderCurrentView();
+        const activeEl = document.activeElement;
+        const isEditingVed = activeEl && (activeEl.classList?.contains('ved-editable-cell') || activeEl.classList?.contains('ved-editable-header'));
+        if (!isEditingVed || wasLoading) {
+            renderCurrentView();
+        }
         setCloudSyncStatus('ready');
     }
     return changed;
