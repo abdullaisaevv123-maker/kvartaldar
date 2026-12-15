@@ -5752,7 +5752,7 @@ function renderProjectWorkspace() {
     const area = document.getElementById('messageArea');
     const tplStatusBanner = admin
         ? `<div class="summary-pills" style="background:#eff6ff;border-color:#bfdbfe;">
-            <div class="summary-pill blue-pill">🎨 Excel шаблон: <b>${escapeHTML(tplMeta.fileName)}</b> (туруктуу)</div>
+            <div class="summary-pill blue-pill">🎨 Excel шаблон: <b>${escapeHTML(tplMeta.fileName)}</b> (1)</div>
           </div>`
         : '';
 
@@ -6617,7 +6617,7 @@ function renderOplataWorkspace() {
             <div class="multi-search-actions">
                 <button type="button" class="ws-btn green" onclick="runOplataSearch()">🔎 Издөө</button>
                 <button type="button" class="ws-btn blue" onclick="showAllOplataMatches()">📋 Баарын көрсөтүү</button>
-                ${isAdminRole() ? `<button type="button" class="ws-btn emerald" onclick="exportOplataExcel()">📤 Excel көчүрүү (${rows.length})</button>` : ''}
+                ${isAdminRole() ? `<button type="button" class="ws-btn emerald" onclick="exportOplataExcel()">📤 Excel скачать (${rows.length})</button>` : ''}
             </div>
         </div>
         <div id="oplataGridScroll" class="excel-grid-scroll" onscroll="window.__handleOplataScroll && window.__handleOplataScroll(this)">
