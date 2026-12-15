@@ -2,7 +2,7 @@
 <html lang="ky"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Такрир — Excel, Ведомость, Проект, Оплата</title>
+<title>Ас-Сафа — Excel, Ведомость, Проект, Оплата</title>
 
 <!-- FIREBASE КИТЕПКАНАЛАРЫ -->
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -1605,11 +1605,24 @@ body:not(.dark-mode) #qrSectionWrapper{margin:0;border-radius:0;background:trans
     width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;
     background:linear-gradient(135deg,var(--brand),var(--mint));box-shadow:0 6px 16px rgba(91,75,219,.35);
 }
-.os-logo::after{content:'Т';}
+.os-logo::after{content:'А';}
 .os-title b{font-size:18px;font-weight:800;letter-spacing:-.3px;color:var(--ink);}
 .role-chip{font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--brand);}
 .role-chip.closer{background:#dcf6ee;color:var(--ok);}
 .role-chip.user{background:#fff0e4;color:#b4561c;}
+.role-chip.curator{background:#e0f2fe;color:#0369a1;}
+.sidebar-toggle-btn{width:36px;height:36px;min-width:36px;border-radius:11px;border:0;background:var(--soft);color:var(--ink-2);font-size:18px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,color .15s;}
+.sidebar-toggle-btn:hover{background:#e7e3ff;color:var(--brand);}
+.sidebar-toggle-btn.collapsed{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;box-shadow:0 4px 12px rgba(91,75,219,.28);}
+@media (min-width:851px){
+    .app-shell.sidebar-collapsed .sidebar{display:none!important;}
+    .app-shell.sidebar-collapsed{gap:0!important;}
+    .app-shell.sidebar-collapsed .main{flex:1;width:100%;}
+}
+.curator-code-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;}
+body.dark-mode .curator-code-row{background:#1e293b;border-color:#334155;}
+.oplata-projects-box{margin-top:14px;border-top:2px solid #e2e8f0;padding-top:12px;}
+.oplata-projects-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 14px 10px;font-weight:800;font-size:14px;color:#1e3a8a;}
 #osTitlebar #fileFilters{
     display:flex!important;grid-template-columns:none;gap:4px;padding:4px;margin:0 auto 0 6px;
     background:var(--soft);border:0;border-radius:15px;flex-wrap:wrap;
@@ -1825,7 +1838,7 @@ body.dark-mode .os-title b{color:#e9edef;}
 
 <div id="qrSectionWrapper" style="display: flex;">
   <div id="osTitlebar">
-    <div class="os-title no-i18n"><span class="os-logo"></span><b>Такрир</b><span id="roleChip" class="role-chip" style="display:none"></span></div>
+    <div class="os-title no-i18n"><button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" title="Сол панелди жашыруу / көрсөтүү" onclick="toggleLeftSidebar()">☰</button><span class="os-logo"></span><b>Ас-Сафа</b><span id="roleChip" class="role-chip" style="display:none"></span></div>
     <div class="top-right"><div class="lang-seg no-i18n"><button type="button" data-lang="ky" onclick="setTakrirLang('ky')">KY</button><button type="button" data-lang="ru" onclick="setTakrirLang('ru')">RU</button></div></div>
   </div>
   <div id="app">
@@ -1834,11 +1847,11 @@ body.dark-mode .os-title b{color:#e9edef;}
         <!-- LEFT SIDEBAR -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <div class="profile" title="Такрир системасы">
+                <div class="profile" title="Ас-Сафа системасы">
                     <img id="userAvatar" class="profile-avatar" src="data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2250%22%20fill%3D%22%2300a884%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2263%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%22%20font-weight%3D%22bold%22%20font-size%3D%2244%22%20fill%3D%22%23ffffff%22%3E%D0%A2%3C%2Ftext%3E%3C%2Fsvg%3E" alt="avatar">
                     <div class="profile-info">
                         <div class="profile-name-row">
-                            <div id="userName" class="profile-name">Такрир</div>
+                            <div id="userName" class="profile-name">Ас-Сафа</div>
                             <button id="userYear" class="profile-year" type="button" onclick="event.stopPropagation();toggleYearMenu()">2026</button>
                             <select id="curatorSelect" title="Куратор" onchange="setCuratorMode(this.value)">
                                 <option value="assafa">Ас-Сафа</option>
@@ -2068,6 +2081,11 @@ body.dark-mode .os-title b{color:#e9edef;}
                 <input id="defaultExcelPasswordInput" type="text" value="A12DEMI4" placeholder="Мисалы: A12DEMI4">
                 <button type="button" class="settings-button" style="margin-top:0;white-space:nowrap;" onclick="saveDefaultExcelPassword()">Сактоо</button>
             </div>
+        </div>
+        <div class="settings-item" id="curatorCodesSettingsItem" style="display: block;">
+            <h3>👤 Кураторлорго код берүү</h3>
+            <div class="settings-muted">Бар кураторлордун тизмесинен ар бирине кирүү кодун берип сактаңыз. Өз коду менен кирген куратор өзүнө тиешелүү балдардын видеосуна метка коюп же алып сала алат.</div>
+            <div id="curatorCodesList" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;"></div>
         </div>
         <div class="settings-item" style="display: block;">
             <h3>🎨 Тема</h3>
@@ -2358,9 +2376,138 @@ function closeMoreMenu() {
 }
 
 let currentAuthRole = null;
+let currentCuratorName = '';
+const CURATOR_CODES_KEY = 'takrir_curator_codes_v1';
 
 function isAdminRole() {
     return currentAuthRole === 'admin';
+}
+function isCuratorRole() {
+    return currentAuthRole === 'curator' && !!currentCuratorName;
+}
+function normalizeCuratorName(s) {
+    return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+function curatorNamesMatch(a, b) {
+    const na = normalizeCuratorName(a);
+    const nb = normalizeCuratorName(b);
+    return !!na && !!nb && na === nb;
+}
+function getCuratorCodes() {
+    try {
+        const arr = JSON.parse(takrirStore.get(CURATOR_CODES_KEY) || '[]');
+        return Array.isArray(arr) ? arr.filter(x => x && x.name && x.code) : [];
+    } catch (e) { return []; }
+}
+function saveCuratorCodes(list) {
+    takrirStore.set(CURATOR_CODES_KEY, JSON.stringify(list || []));
+    if (typeof scheduleCloudAutoPush === 'function') scheduleCloudAutoPush(CURATOR_CODES_KEY);
+}
+function getKnownCuratorEntries() {
+    const byNorm = new Map();
+    const addCurator = (rawName, count = 0) => {
+        const clean = String(rawName || '').trim();
+        if (!clean) return;
+        const norm = normalizeCuratorName(clean);
+        if (!norm) return;
+        const prev = byNorm.get(norm);
+        if (!prev) {
+            byNorm.set(norm, { name: clean, count });
+        } else {
+            prev.count += count;
+        }
+    };
+    ['assafa', 'beitzakat'].forEach(org => {
+        try {
+            const ved = getUnifiedVedomostData(org);
+            const stats = getVedomostCuratorStats(ved);
+            (stats.curators || []).forEach(([cName, cnt]) => addCurator(cName, cnt));
+        } catch (e) {}
+        try {
+            const projs = getSavedProjects(org);
+            projs.forEach(p => {
+                (p.items || []).forEach(it => {
+                    if (it && it.curator) addCurator(it.curator, 0);
+                });
+            });
+        } catch (e) {}
+    });
+    getCuratorCodes().forEach(c => addCurator(c.name, 0));
+    return Array.from(byNorm.values()).sort((a, b) => a.name.localeCompare(b.name, 'ky'));
+}
+function renderCuratorCodesSettingsList() {
+    const box = document.getElementById('curatorCodesList');
+    if (!box) return;
+    const known = getKnownCuratorEntries();
+    const savedList = getCuratorCodes();
+    if (!known.length) {
+        box.innerHTML = '<div class="settings-muted" style="font-size:12.5px;">Ведомостто же проекттерде кураторлор табылган жок.</div>';
+        return;
+    }
+    box.innerHTML = known.map((entry, idx) => {
+        const matched = savedList.find(x => curatorNamesMatch(x.name, entry.name));
+        const curCode = matched ? String(matched.code || '') : '';
+        return `<div class="curator-code-row" style="flex-wrap:wrap;">
+            <div style="min-width:140px;flex:1;">
+                <b>👤 ${escapeHTML(entry.name)}</b>
+                ${entry.count > 0 ? `<small style="color:#64748b;margin-left:6px;">(${entry.count} бала)</small>` : ''}
+                ${curCode ? `<span style="margin-left:6px;color:#059669;font-weight:800;font-size:12px;">✓ Код коюлган</span>` : ''}
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <input id="curatorCodeInp_${idx}" type="text" value="${escapeAttr(curCode)}" placeholder="Код (мис: 1248)" autocomplete="off" style="width:130px;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-family:monospace;font-weight:700;margin:0;" onkeydown="if(event.key==='Enter')saveCuratorCodeForName('${escapeAttr(entry.name)}', ${idx})">
+                <button type="button" class="ws-btn green" style="padding:6px 10px;font-size:12px;" onclick="saveCuratorCodeForName('${escapeAttr(entry.name)}', ${idx})">Сактоо</button>
+                ${curCode ? `<button type="button" class="ws-btn red" style="padding:6px 9px;font-size:12px;" title="Кодду өчүрүү" onclick="removeCuratorCodeByName('${escapeAttr(entry.name)}')">🗑</button>` : ''}
+            </div>
+        </div>`;
+    }).join('');
+}
+function saveCuratorCodeForName(name, idx) {
+    if (!isAdminRole()) return;
+    const codeInp = document.getElementById('curatorCodeInp_' + idx);
+    const code = (codeInp?.value || '').trim();
+    if (!code) {
+        showToast('⚠️ Кирүү кодун жазыңыз.');
+        return;
+    }
+    const normCode = code.toLowerCase();
+    if (normCode === '12451245' || normCode === '12461246' || normCode === '12471247') {
+        showToast('⚠️ Бул системалык код, башка код тандаңыз.');
+        return;
+    }
+    const list = getCuratorCodes();
+    const codeConflict = list.find(x => String(x.code).trim().toLowerCase() === normCode && !curatorNamesMatch(x.name, name));
+    if (codeConflict) {
+        showToast(`⚠️ «${code}» коду башка кураторго (${codeConflict.name}) берилген.`);
+        return;
+    }
+    const existingIdx = list.findIndex(x => curatorNamesMatch(x.name, name));
+    if (existingIdx >= 0) {
+        list[existingIdx] = { name, code };
+    } else {
+        list.push({ name, code });
+    }
+    saveCuratorCodes(list);
+    renderCuratorCodesSettingsList();
+    showToast(`✅ «${name}» кураторуна код сакталды`);
+}
+function removeCuratorCodeByName(name) {
+    if (!isAdminRole()) return;
+    const list = getCuratorCodes().filter(x => !curatorNamesMatch(x.name, name));
+    saveCuratorCodes(list);
+    renderCuratorCodesSettingsList();
+    showToast(`🗑️ «${name}» коду өчүрүлдү`);
+}
+function toggleLeftSidebar() {
+    const shell = document.getElementById('appShell');
+    if (!shell) return;
+    if (window.innerWidth <= 850) {
+        shell.classList.toggle('chat-open');
+    } else {
+        const collapsed = shell.classList.toggle('sidebar-collapsed');
+        try { localStorage.setItem('takrir_sidebar_collapsed', collapsed ? '1' : '0'); } catch (e) {}
+        const btn = document.getElementById('sidebarToggleBtn');
+        if (btn) btn.classList.toggle('collapsed', collapsed);
+    }
 }
 
 function getAllowedTabsForCurrentContext() {
@@ -2471,6 +2618,31 @@ async function submitLoginForm() {
         setFileFilter(role === 'closer' ? 'project' : (role === 'user' ? 'oplata' : fileFilter));
         startCloudRealtimeSync();
         ensureGlobalTemplateSyncedToFirebase();
+        return;
+    }
+
+    if (!__publicCloudFetched && getCuratorCodes().length === 0 && typeof pullAllDataFromCloud === 'function') {
+        try { await pullAllDataFromCloud(false); __publicCloudFetched = true; } catch (e) {}
+    }
+    const matchedCurator = getCuratorCodes().find(c => String(c.code || '').trim().toLowerCase() === normVal);
+    if (matchedCurator) {
+        currentAuthRole = 'curator';
+        currentCuratorName = String(matchedCurator.name || '').trim();
+        try {
+            localStorage.setItem('takrir_auth_role', 'curator');
+            localStorage.setItem('takrir_auth_curator_name', currentCuratorName);
+            localStorage.removeItem('takrir_last_lookup_file_no');
+        } catch (e) {}
+        const lc = document.querySelector('#loginScreenOverlay .login-card'); if (lc) lc.classList.remove('wide-lookup');
+        if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
+        document.getElementById('loginScreenOverlay').style.display = 'none';
+        document.getElementById('qrSectionWrapper').style.display = 'flex';
+        curatorMode = 'assafa';
+        fileFilter = 'project';
+        applyRolePermissions();
+        setCuratorMode('assafa');
+        setFileFilter('project');
+        startCloudRealtimeSync();
         return;
     }
 
@@ -2717,8 +2889,10 @@ function logoutFromTakrir() {
     closeMoreMenu();
     if (typeof stopCloudRealtimeSync === 'function') stopCloudRealtimeSync();
     currentAuthRole = null;
+    currentCuratorName = '';
     try {
         localStorage.removeItem('takrir_auth_role');
+        localStorage.removeItem('takrir_auth_curator_name');
         localStorage.removeItem('takrir_last_lookup_file_no');
         sessionStorage.removeItem('takrir_auth_role');
     } catch (e) {}
@@ -2738,6 +2912,7 @@ function openSettings() {
     if (!isAdminRole()) return;
     const pwdInp = document.getElementById('defaultExcelPasswordInput');
     if (pwdInp) pwdInp.value = getDefaultExcelPassword();
+    renderCuratorCodesSettingsList();
     document.getElementById("settingsModal").style.display = "flex";
 }
 function setTheme(theme, silent = false) {
@@ -5752,7 +5927,7 @@ function renderProjectWorkspace() {
     const area = document.getElementById('messageArea');
     const tplStatusBanner = admin
         ? `<div class="summary-pills" style="background:#eff6ff;border-color:#bfdbfe;">
-            <div class="summary-pill blue-pill">🎨 Excel шаблон: <b>${escapeHTML(tplMeta.fileName)}</b> (1)</div>
+            <div class="summary-pill blue-pill">🎨 Excel шаблон: <b>${escapeHTML(tplMeta.fileName)}</b> (туруктуу)</div>
           </div>`
         : '';
 
@@ -5836,7 +6011,7 @@ function renderProjectWorkspace() {
                 : `<span class="amount-cell">${it.amount ? formatMoney(it.amount) + ' сом' : '—'}</span>`}
         </td>
         <td>${escapeHTML(curatorName || '—')}</td>
-        <td class="vid-cell"><button type="button" class="vid-btn ${it.video ? 'on' : ''}" title="${escapeAttr(it.video || 'Видео белгиленген жок')}" ${(admin && !(currentProj.steps || {}).closed) ? `onclick="toggleChildVideo('${escapeAttr(String(currentProj.id))}',${origIdx})"` : 'disabled'}>${it.video ? '✓' : '🎥'}</button></td>
+        <td class="vid-cell"><button type="button" class="vid-btn ${it.video ? 'on' : ''}" title="${escapeAttr(it.video || 'Видео белгиленген жок')}" ${(!(currentProj.steps || {}).closed && (admin || (isCuratorRole() && curatorNamesMatch(curatorName, currentCuratorName)))) ? `onclick="toggleChildVideo('${escapeAttr(String(currentProj.id))}',${origIdx})"` : 'disabled'}>${it.video ? '✓' : '🎥'}</button></td>
     </tr>`).join('');
 
     area.innerHTML = `<div class="workspace-card">
@@ -6617,7 +6792,7 @@ function renderOplataWorkspace() {
             <div class="multi-search-actions">
                 <button type="button" class="ws-btn green" onclick="runOplataSearch()">🔎 Издөө</button>
                 <button type="button" class="ws-btn blue" onclick="showAllOplataMatches()">📋 Баарын көрсөтүү</button>
-                ${isAdminRole() ? `<button type="button" class="ws-btn emerald" onclick="exportOplataExcel()">📤 Excel скачать (${rows.length})</button>` : ''}
+                ${isAdminRole() ? `<button type="button" class="ws-btn emerald" onclick="exportOplataExcel()">📤 Excel көчүрүү (${rows.length})</button>` : ''}
             </div>
         </div>
         <div id="oplataGridScroll" class="excel-grid-scroll" onscroll="window.__handleOplataScroll && window.__handleOplataScroll(this)">
@@ -6637,8 +6812,84 @@ function renderOplataWorkspace() {
                 ${tfootHtml}
             </table>
         </div>
+        ${buildOplataProjectsHtml(org, rows, prevInput)}
     </div>`;
     area.onscroll = () => { window.__handleOplataScroll && window.__handleOplataScroll(area); };
+}
+
+function buildOplataProjectsHtml(org, rows, multiInput) {
+    const sidebarQ = (document.getElementById('searchInput')?.value || '').trim();
+    const typedNums = parseMultipleFileNumbers(multiInput || '');
+    const isFiltered = oplataSearchResultRows.length > 0 || typedNums.length > 0 || !!sidebarQ || rows.length <= 50;
+    if (!isFiltered) return '';
+
+    const targetMap = new Map();
+    rows.forEach(r => {
+        const norm = normalizeVedomostFileNumber(r.file_number);
+        if (norm) targetMap.set(norm, r.child_name || '');
+    });
+    typedNums.forEach(n => {
+        const norm = normalizeVedomostFileNumber(n);
+        if (norm && !targetMap.has(norm)) targetMap.set(norm, '');
+    });
+    if (!targetMap.size) return '';
+
+    const orgsToCheck = org === 'aszakat' ? ['assafa', 'beitzakat'] : [org];
+    const matches = [];
+    let totalProjSum = 0;
+
+    orgsToCheck.forEach(o => {
+        const projs = getSavedProjects(o);
+        projs.forEach(p => {
+            (p.items || []).forEach(it => {
+                const norm = normalizeVedomostFileNumber(it.internal_no);
+                if (!norm || !targetMap.has(norm)) return;
+                const val = parseExactMoneyValue(it.amount);
+                if (!isNaN(val)) totalProjSum += val;
+                matches.push({
+                    file_number: it.internal_no || norm,
+                    child_name: it.child_name || targetMap.get(norm) || '—',
+                    projectNumber: p.projectNumber || '—',
+                    amount: it.amount || '',
+                    orgLabel: org === 'aszakat' ? getOrgLabel(o) : '',
+                    closed: !!(p.steps && p.steps.closed)
+                });
+            });
+        });
+    });
+
+    if (!matches.length) {
+        return `<div class="oplata-projects-box"><div class="oplata-projects-head" style="color:#64748b;font-weight:600;font-size:13px;">📁 Бул бала(лар)га тиешелүү проект табылган жок.</div></div>`;
+    }
+
+    return `<div class="oplata-projects-box">
+        <div class="oplata-projects-head">
+            <span>📁 Тиешелүү проекттер (${matches.length})</span>
+            <span style="color:#008f72;">💰 Жалпы сумма: ${formatMoney(totalProjSum)} сом</span>
+        </div>
+        <div class="excel-grid-scroll" style="max-height:280px;">
+            <table class="clean-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Файл №</th>
+                        <th>Баланын аты</th>
+                        <th>Проект №</th>
+                        <th>Суммасы</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${matches.map((m, i) => `<tr>
+                        <td>${i + 1}</td>
+                        <td><b>${escapeHTML(m.file_number)}</b></td>
+                        <td>${escapeHTML(m.child_name)}</td>
+                        <td><b>📌 ${escapeHTML(m.projectNumber)}</b>${m.orgLabel ? ` <small style="color:#64748b;">(${escapeHTML(m.orgLabel)})</small>` : ''}${m.closed ? ' <span title="Проект жабылган">🔒</span>' : ''}</td>
+                        <td class="${m.amount ? 'amount-cell' : 'amount-zero'}">${m.amount ? formatMoney(m.amount) + ' сом' : '—'}</td>
+                    </tr>`).join('')}
+                </tbody>
+            </table>
+        </div>
+    </div>`;
 }
 
 function runOplataSearch() {
@@ -7508,7 +7759,7 @@ function applyFirestoreSnapshotDocs(docsById) {
     });
 
     // Remove deleted cloud data keys locally so everyone sees identical state
-    const syncPrefixes = ['takrir_quarter_', 'takrir_vedomost_', 'takrir_projects_', 'takrir_kaffala_', 'takrir_pdf2excel_'];
+    const syncPrefixes = ['takrir_quarter_', 'takrir_vedomost_', 'takrir_projects_', 'takrir_kaffala_', 'takrir_pdf2excel_', 'takrir_curator_codes_'];
     takrirStore.keys().forEach(localKey => {
         if (syncPrefixes.some(p => localKey.startsWith(p)) && !remoteKeys.has(localKey) && !__pendingCloudKeys.has(localKey) && !__activeCloudPushKeys.has(localKey)) {
             delete window.__takrirKV[localKey];
@@ -7703,7 +7954,7 @@ document.addEventListener("DOMContentLoaded", async function() {
     await takrirStore.initFromIDB();
     restoreTheme();
     const avatar = document.getElementById('userAvatar');
-    if (avatar) avatar.src = createAvatar('Т');
+    if (avatar) avatar.src = createAvatar('А');
     const yearEl = document.getElementById('userYear');
     if (yearEl) yearEl.textContent = String(takrirYear);
     const sfSel = document.getElementById('searchFieldSelect');
@@ -7711,11 +7962,24 @@ document.addEventListener("DOMContentLoaded", async function() {
         sfSel.value = searchFieldMode;
         onSearchFieldChange();
     }
+    try {
+        if (window.innerWidth > 850 && localStorage.getItem('takrir_sidebar_collapsed') === '1') {
+            const shell = document.getElementById('appShell');
+            const btn = document.getElementById('sidebarToggleBtn');
+            if (shell) shell.classList.add('sidebar-collapsed');
+            if (btn) btn.classList.add('collapsed');
+        }
+    } catch (e) {}
     let savedRole = null;
-    try { savedRole = localStorage.getItem('takrir_auth_role') || sessionStorage.getItem('takrir_auth_role'); } catch (e) {}
+    let savedCuratorName = '';
+    try {
+        savedRole = localStorage.getItem('takrir_auth_role') || sessionStorage.getItem('takrir_auth_role');
+        savedCuratorName = (localStorage.getItem('takrir_auth_curator_name') || '').trim();
+    } catch (e) {}
     pushAppHistoryGuard();
-    if (savedRole === 'admin' || savedRole === 'user' || savedRole === 'closer') {
+    if (savedRole === 'admin' || savedRole === 'user' || savedRole === 'closer' || (savedRole === 'curator' && savedCuratorName)) {
         currentAuthRole = savedRole;
+        currentCuratorName = savedRole === 'curator' ? savedCuratorName : '';
         document.getElementById('loginScreenOverlay').style.display = 'none';
         document.getElementById('qrSectionWrapper').style.display = 'flex';
         applyRolePermissions();
@@ -7797,7 +8061,7 @@ function buildProjectStepsPanel(p) {
         s.money ? escapeHTML(String(s.money)) : (admin ? 'Басып белгилеңиз' : 'Күтүлүүдө'),
         !!s.money, false, (admin && !s.closed) ? `toggleProjectStep('${idAttr}','money')` : '');
     const video = mk(PROJECT_STEPS[1],
-        `<span class="pflow-count">${v.done}/${v.total}</span> бала • ${allVideo ? 'баары даяр' : (admin ? 'тизмеден белгилеңиз' : 'күтүлүүдө')}`,
+        `<span class="pflow-count">${v.done}/${v.total}</span> бала • ${allVideo ? 'баары даяр' : (admin ? 'тизмеден белгилеңиз' : (isCuratorRole() ? 'өз балдарыңызды белгилеңиз' : 'күтүлүүдө'))}`,
         allVideo, false, (admin && !s.closed) ? `markAllProjectVideos('${idAttr}')` : '');
     const ready = !!s.money && allVideo;
     const closed = mk(PROJECT_STEPS[2],
@@ -7850,12 +8114,26 @@ function toggleProjectStep(projId, key) {
     showToast(s[key] ? `✅ ${PROJECT_STEPS.find(x => x.k === key).t}` : '↩️ Белги алынды');
 }
 function toggleChildVideo(projId, idx) {
-    if (!isAdminRole()) return;
+    const admin = isAdminRole();
+    const curator = isCuratorRole();
+    if (!admin && !curator) return;
     const arr = getSavedProjects(curatorMode);
     const p = __projectById(arr, projId);
     if (!p || !p.items || !p.items[idx]) return;
     if ((p.steps || {}).closed) { showToast('🔒 Проект жабылган. Өзгөртүү үчүн текшерүүчү ачышы керек.'); return; }
     const it = p.items[idx];
+    if (!admin) {
+        let childCurator = String(it.curator || '').trim();
+        if (!childCurator) {
+            const vedMap = buildVedomostLookupMap(curatorMode);
+            const vRec = vedMap.get(normalizeVedomostFileNumber(it.internal_no));
+            if (vRec && vRec.curator) childCurator = String(vRec.curator).trim();
+        }
+        if (!curatorNamesMatch(childCurator, currentCuratorName)) {
+            showToast(`⛔ Сиз бир гана «${currentCuratorName}» кураторунун балдарына метка коё аласыз.`);
+            return;
+        }
+    }
     if (it.video) delete it.video; else it.video = projectStepStamp();
     __syncVideoStep(p);
     saveSavedProjects(arr, curatorMode);
@@ -7917,14 +8195,14 @@ function updateTakrirBreadcrumb() {
     };
     const pt = document.getElementById('panelTitle');
     if (pt) {
-        const tt = titles[fileFilter] || ['Такрир', ''];
+        const tt = titles[fileFilter] || ['Ас-Сафа', ''];
         let org = '';
         try { org = getOrgLabel(curatorMode); } catch (e) {}
         pt.innerHTML = `${escapeHTML(tt[0])}<small>${escapeHTML(org)} • ${escapeHTML(String(takrirYear))}${tt[1] ? ' • ' + escapeHTML(tt[1]) : ''}</small>`;
     }
     const rc = document.getElementById('roleChip');
     if (rc) {
-        const names = { admin: 'Админ', user: 'Колдонуучу', closer: 'Текшерүүчү' };
+        const names = { admin: 'Админ', user: 'Колдонуучу', closer: 'Текшерүүчү', curator: currentCuratorName ? ('Куратор: ' + currentCuratorName) : 'Куратор' };
         rc.textContent = names[currentAuthRole] || '';
         rc.className = 'role-chip ' + (currentAuthRole || '');
         rc.style.display = currentAuthRole ? '' : 'none';
