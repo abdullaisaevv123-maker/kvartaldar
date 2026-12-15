@@ -19,6 +19,7 @@ if (window.pdfjsLib) {
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&amp;display=swap" rel="stylesheet">
 
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&amp;family=Unbounded:wght@600;800&amp;display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 
@@ -1572,6 +1573,233 @@ body.dark-mode .file-filters.wa-pills .filter-btn.active{background:#0a332c !imp
     display:none;
 }
 
+
+/* ===================================================================
+   ЖАҢЫ ДИЗАЙН — «Жумшак айнек»: сол жакта проекттер, оң жакта Excel
+   =================================================================== */
+:root{
+    --ink:#1d1a45;--ink-2:#5f5c85;--brand:#5b4bdb;--brand-2:#8273f2;--mint:#18b89a;--peach:#ff9a62;
+    --soft:#f4f2ff;--ln:#e6e3f5;--ok:#12906f;--video:#8b3fe0;
+    --shadow:0 12px 34px rgba(60,40,160,.13);
+}
+body{font-family:'Golos Text',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-feature-settings:'tnum' 1,'lnum' 1;-webkit-font-smoothing:antialiased;}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
+body:not(.dark-mode){
+    color:var(--ink);
+    background:
+        radial-gradient(900px 600px at 0% 0%,#e6e1ff,transparent 60%),
+        radial-gradient(800px 600px at 100% 8%,#d6f5ec,transparent 60%),
+        radial-gradient(900px 700px at 60% 112%,#ffeadb,transparent 60%),#f6f5ff;
+}
+body:not(.dark-mode) #qrSectionWrapper{margin:0;border-radius:0;background:transparent;box-shadow:none;border:0;}
+.sidebar-header{display:none!important;}
+
+/* ---------- ЖОГОРКУ ПАНЕЛЬ ---------- */
+#osTitlebar{
+    min-height:64px;margin:12px 16px 0;padding:8px 14px;display:flex;align-items:center;gap:14px;
+    background:rgba(255,255,255,.88);border:1px solid var(--ln);border-radius:20px;box-shadow:var(--shadow);
+    position:relative;z-index:20;flex-wrap:wrap;
+}
+.os-title{display:flex;align-items:center;gap:10px;white-space:nowrap;}
+.os-logo{
+    width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;
+    background:linear-gradient(135deg,var(--brand),var(--mint));box-shadow:0 6px 16px rgba(91,75,219,.35);
+}
+.os-logo::after{content:'Т';}
+.os-title b{font-size:18px;font-weight:800;letter-spacing:-.3px;color:var(--ink);}
+.role-chip{font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--brand);}
+.role-chip.closer{background:#dcf6ee;color:var(--ok);}
+.role-chip.user{background:#fff0e4;color:#b4561c;}
+#osTitlebar #fileFilters{
+    display:flex!important;grid-template-columns:none;gap:4px;padding:4px;margin:0 auto 0 6px;
+    background:var(--soft);border:0;border-radius:15px;flex-wrap:wrap;
+}
+#osTitlebar #fileFilters[style*="none"]{display:none!important;}
+#osTitlebar .filter-btn{
+    flex-direction:row;gap:7px;background:transparent;border:0;color:var(--ink-2);
+    border-radius:11px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:none;
+    transition:background .15s,color .15s;
+}
+#osTitlebar .filter-btn:hover{background:rgba(91,75,219,.09);color:var(--brand);}
+#osTitlebar .filter-btn small{background:rgba(91,75,219,.12);color:var(--brand);}
+#osTitlebar .filter-btn.active{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;box-shadow:0 6px 16px rgba(91,75,219,.35);}
+#osTitlebar .filter-btn.active small{background:rgba(255,255,255,.25);color:#fff;}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.year-wrap{position:relative;}
+#osTitlebar .profile-year{color:var(--brand);background:var(--soft);font-size:13px;padding:7px 13px;border-radius:11px;font-weight:800;}
+#osTitlebar .profile-year:hover{background:#e7e3ff;}
+.year-wrap .year-menu{position:absolute;top:calc(100% + 8px);left:0;right:auto;background:#fff;border:1px solid var(--ln);border-radius:14px;box-shadow:var(--shadow);}
+#osTitlebar #curatorSelect{border:1.5px solid var(--ln);border-radius:11px;background:#fff;color:var(--ink);font-size:13px;padding:7px 10px;font-weight:700;}
+#osTitlebar .circle-btn{color:var(--ink-2);border-radius:11px;background:var(--soft);}
+#osTitlebar .circle-btn:hover{background:#e7e3ff;color:var(--brand);}
+.lang-seg{display:inline-flex;background:var(--soft);border-radius:11px;padding:3px;gap:2px;flex-shrink:0;}
+.lang-seg button{border:0;background:transparent;color:var(--ink-2);font-weight:800;font-size:12px;padding:6px 11px;border-radius:8px;transition:background .15s,color .15s;}
+.lang-seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(60,40,160,.2);}
+.more-menu .lang-seg{margin:6px 12px 8px;display:flex;}
+.more-menu .lang-seg button{flex:1;padding:7px 8px;font-size:13px;}
+.more-menu .lang-head{padding:10px 14px 0;font-size:12px;color:var(--ink-2);font-weight:800;}
+body:not(.dark-mode) .more-menu{top:78px;right:22px;background:#fff;border:1px solid var(--ln);border-radius:16px;box-shadow:var(--shadow);}
+body:not(.dark-mode) .more-menu button{background:#fff;color:var(--ink);}
+body:not(.dark-mode) .more-menu button:hover{background:var(--soft);}
+
+/* ---------- ЭКИ КОЛОННА: СОЛ = ПРОЕКТТЕР, ОҢ = EXCEL ---------- */
+body:not(.dark-mode) .app-shell{background:transparent;}
+@media (min-width:851px){
+    body:not(.dark-mode) .app-shell{padding:14px 16px 16px;gap:16px;}
+    body:not(.dark-mode) .sidebar{
+        width:380px;height:100%;border-radius:24px;border:1px solid var(--ln);box-shadow:var(--shadow);
+        background:rgba(255,255,255,.9);overflow:hidden;
+    }
+    body:not(.dark-mode) .main{border-radius:24px;border:1px solid var(--ln);box-shadow:var(--shadow);overflow:hidden;background:#fff;}
+}
+@media (max-width:850px){
+    #osTitlebar{margin:0;border-radius:0;border-width:0 0 1px;}
+    body:not(.dark-mode) .sidebar,body:not(.dark-mode) .main{background:#fff;}
+}
+#panelTitle{padding:18px 20px 2px;font-size:20px;font-weight:800;letter-spacing:-.3px;color:var(--ink);}
+#panelTitle small{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-top:2px;letter-spacing:0;}
+body:not(.dark-mode) .search-area{background:transparent;border:0;padding:12px 16px 6px;}
+body:not(.dark-mode) .search-combo{background:var(--soft);border:1.5px solid transparent;border-radius:14px;}
+body:not(.dark-mode) .search-combo:focus-within{background:#fff;border-color:var(--brand);box-shadow:0 0 0 4px rgba(91,75,219,.12);}
+body:not(.dark-mode) .search-field-select{color:var(--brand);border-right:1px solid var(--ln);height:42px;}
+body:not(.dark-mode) .search-box{height:42px;font-size:14px;}
+body:not(.dark-mode) .cloud-sync-bar{order:99;background:var(--soft);border:0;border-top:1px solid var(--ln);color:var(--ink-2);font-size:11.5px;padding:8px 18px;}
+body:not(.dark-mode) .cloud-sync-bar.ready{background:#e8f8f2;color:var(--ok);}
+body:not(.dark-mode) .cloud-sync-bar.loading{background:#fff3df;color:#9a5b00;}
+body:not(.dark-mode) .cloud-sync-bar.error{background:#fde8ea;color:#b4232f;}
+
+body:not(.dark-mode) .chat-list{background:transparent;padding:8px 14px 14px;}
+body:not(.dark-mode) .chat-item,body:not(.dark-mode) .quarter-card{
+    background:#fff;border:1.5px solid var(--ln);border-radius:18px;margin-bottom:10px;color:var(--ink);
+    transition:border-color .15s,box-shadow .15s,transform .12s;
+}
+body:not(.dark-mode) .chat-item{height:auto;min-height:84px;padding:12px 14px;}
+body:not(.dark-mode) .chat-item:hover,body:not(.dark-mode) .quarter-card:hover{border-color:#cfc8f7;box-shadow:0 8px 20px rgba(91,75,219,.12);transform:translateY(-1px);}
+body:not(.dark-mode) .chat-item.active,body:not(.dark-mode) .quarter-card.active{
+    border-color:var(--brand);background:linear-gradient(180deg,#fff,#f6f4ff);box-shadow:0 0 0 4px rgba(91,75,219,.12);
+}
+body:not(.dark-mode) .chat-item.selected-row{background:#fff1e6!important;outline:2px solid var(--peach);outline-offset:-2px;}
+body:not(.dark-mode) .chat-name{color:var(--ink);font-weight:800;font-size:15px;}
+body:not(.dark-mode) .chat-preview,body:not(.dark-mode) .chat-time{color:var(--ink-2);}
+body:not(.dark-mode) .chat-avatar{
+    width:52px!important;min-width:52px;height:52px!important;border-radius:16px!important;border:0!important;
+    background:var(--soft)!important;color:var(--brand)!important;display:flex;align-items:center;justify-content:center;font-size:22px;
+}
+body:not(.dark-mode) .chat-avatar.pdf-avatar{background:linear-gradient(135deg,var(--brand),var(--brand-2))!important;color:#fff!important;box-shadow:0 8px 18px rgba(91,75,219,.32);font-size:14px;font-weight:800;}
+body:not(.dark-mode) .chat-avatar span{font-size:14px;font-weight:800;}
+body:not(.dark-mode) .quarter-badge{background:var(--soft);color:var(--brand);border-radius:99px;font-weight:800;padding:3px 11px;}
+body:not(.dark-mode) .quarter-badge.loaded{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;}
+.pstep-row{margin-top:5px;line-height:1.25;}
+.pbar{height:6px;border-radius:99px;background:#ece9fb;overflow:hidden;margin-top:7px;}
+.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--mint));transition:width .35s;}
+.pbar.done i{background:var(--ok);}
+.pstep-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;margin:2px 4px 0 0;}
+.pstep-chip.money{background:#e7e3ff;color:#4637b8;}
+.pstep-chip.video{background:#f0e2ff;color:#6b24b8;}
+.pstep-chip.closed{background:var(--ok);color:#fff;}
+.pstep-chip.none{background:#f0eff6;color:#7a7898;}
+
+/* ---------- ОҢ ЖАК: EXCEL ЖУМУШ АЙМАГЫ ---------- */
+body:not(.dark-mode) .main-header{background:#fff;border-bottom:1px solid var(--ln);height:78px;min-height:78px;padding:10px 26px;}
+body:not(.dark-mode) .main-header-avatar{background:linear-gradient(135deg,#efeaff,#e1f8f1);border-radius:15px;width:50px;height:50px;font-size:24px;}
+body:not(.dark-mode) .main-title{font-size:20px;font-weight:800;color:var(--ink);letter-spacing:-.3px;}
+body:not(.dark-mode) .main-subtitle{color:var(--ink-2);}
+body:not(.dark-mode) .message-area{background:#faf9ff;padding:20px;}
+body:not(.dark-mode) .welcome-box{background:#fff;border:2px dashed #d6d0f7;border-radius:22px;box-shadow:none;}
+body:not(.dark-mode) .workspace-card{background:#fff;border:1px solid var(--ln);border-radius:20px;box-shadow:0 6px 20px rgba(60,40,160,.07);overflow:hidden;}
+body:not(.dark-mode) .workspace-toolbar{background:#faf9ff;border-bottom:1px solid var(--ln);}
+.ws-btn{border-radius:11px;font-weight:700;transition:filter .15s,transform .1s,box-shadow .15s;}
+.ws-btn:hover{filter:brightness(1.07);box-shadow:0 6px 16px rgba(60,40,160,.18);}
+.ws-btn:active{transform:translateY(1px);}
+.ws-btn.green,.ws-btn.emerald{background:linear-gradient(135deg,var(--brand),var(--brand-2));}
+.ws-btn.blue{background:#3b82f6;}
+.ws-btn.amber{background:linear-gradient(135deg,var(--peach),#f27a3a);}
+.ws-btn.slate{background:#6b6890;}
+body:not(.dark-mode) .summary-pill{background:var(--soft);border:1px solid #d9d3fb;color:#4637b8;border-radius:99px;padding:6px 14px;}
+body:not(.dark-mode) .summary-pill.blue-pill{background:#e8f1ff;border-color:#bcd4fb;color:#1f4fa8;}
+body:not(.dark-mode) .summary-pill.amber-pill{background:#fff0e4;border-color:#f6cba9;color:#9a4a12;}
+
+body:not(.dark-mode) .excel-grid-scroll{background:#fff;}
+body:not(.dark-mode) .clean-table th{background:#f3f1ff!important;color:#4637b8!important;font-weight:800;font-size:12.5px;border-bottom:2px solid #ddd8fb!important;}
+body:not(.dark-mode) .clean-table td{border-bottom:1px solid #f0eefa;color:var(--ink);padding:10px 12px;}
+body:not(.dark-mode) .clean-table tr:hover td{background:#f8f6ff!important;}
+body:not(.dark-mode) .clean-table tfoot td{background:#f3f1ff!important;color:var(--ink)!important;font-weight:800;border-top:2px solid #ddd8fb;}
+body:not(.dark-mode) .clean-table tfoot td.total-cell{color:var(--brand)!important;}
+.amount-cell,.total-cell{font-variant-numeric:tabular-nums;font-weight:700;}
+.vid-cell{text-align:center;white-space:nowrap;}
+.vid-btn{width:38px;height:38px;border-radius:12px;border:1.5px dashed #c9c2f2;background:#fff;color:#a39bd6;font-size:17px;display:inline-grid;place-items:center;transition:background .15s,transform .1s,box-shadow .15s;}
+.vid-btn:not([disabled]):hover{border-color:var(--video);color:var(--video);background:#f7f0ff;}
+.vid-btn:not([disabled]):active{transform:scale(.92);}
+.vid-btn.on{border:0;background:linear-gradient(135deg,var(--video),#b377f5);color:#fff;font-weight:800;box-shadow:0 6px 14px rgba(139,63,224,.35);}
+.vid-btn[disabled]{cursor:default;}
+
+body:not(.dark-mode) .selection-bar{background:var(--ink);color:#fff;border-radius:16px;box-shadow:0 14px 36px rgba(29,26,69,.4);}
+.selection-bar button{border-radius:10px;font-weight:700;}
+.modal-overlay{background:rgba(29,26,69,.55)!important;backdrop-filter:blur(5px);}
+body:not(.dark-mode) .modal{background:#fff;border-radius:24px;border:1px solid var(--ln);box-shadow:0 30px 80px rgba(29,26,69,.35);}
+.btn-green{background:linear-gradient(135deg,var(--brand),var(--brand-2))!important;border-radius:11px;}
+.btn-cancel{border-radius:11px;}
+.toast{background:var(--ink)!important;color:#fff!important;border-radius:14px!important;box-shadow:0 14px 36px rgba(29,26,69,.4);}
+
+/* ---------- ПРОЕКТТИН ЖҮРҮШҮ ---------- */
+.pflow{margin:16px 18px 6px;padding:16px 18px;border:1px solid var(--ln);border-radius:20px;background:linear-gradient(180deg,#fff,#f8f6ff);}
+.pflow.is-closed{border-color:#a8e3cf;background:linear-gradient(180deg,#f4fcf8,#e5f7ef);}
+.pflow-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:15px;}
+.pflow-steps{display:flex;align-items:stretch;flex-wrap:wrap;}
+.pflow-step{
+    flex:1 1 200px;display:flex;align-items:center;gap:12px;text-align:left;position:relative;margin:4px 0;
+    border:1.5px solid var(--ln);background:#fff;border-radius:16px;padding:12px 14px;color:var(--ink);
+    transition:border-color .15s,background .15s,transform .1s,box-shadow .15s;
+}
+.pflow-step:not(:last-child){margin-right:28px;}
+.pflow-step:not(:last-child)::after{content:'';position:absolute;right:-29px;top:50%;width:28px;height:3px;border-radius:3px;background:var(--ln);}
+.pflow-step.done:not(:last-child)::after{background:var(--ok);}
+.pflow-step:not([disabled]):hover{border-color:var(--brand-2);box-shadow:0 8px 20px rgba(91,75,219,.14);}
+.pflow-step:not([disabled]):active{transform:scale(.985);}
+.pflow-step[disabled]{cursor:default;}
+.pflow-ico{font-size:22px;width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--soft);flex-shrink:0;}
+.pflow-txt{display:flex;flex-direction:column;min-width:0;flex:1;}
+.pflow-txt b{font-size:14px;}
+.pflow-txt small{color:var(--ink-2);font-size:11.5px;margin-top:2px;}
+.pflow-check{width:28px;height:28px;border-radius:50%;border:2px solid #cdc8e8;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;flex-shrink:0;}
+.pflow-step.done{border-color:var(--ok);background:#effaf5;}
+.pflow-step.done .pflow-check{background:var(--ok);border-color:var(--ok);}
+.pflow-step.done .pflow-ico{background:#d3f1e5;}
+.pflow-step.s-video.done{border-color:var(--video);background:#f7f0ff;}
+.pflow-step.s-video.done .pflow-check{background:var(--video);border-color:var(--video);}
+.pflow-step.s-video.done .pflow-ico{background:#e9d8fb;}
+.pflow-step.locked{opacity:.6;}
+.pflow-count{font-weight:800;color:var(--video);}
+
+/* ---------- КИРҮҮ ЭКРАНЫ ---------- */
+#loginScreenOverlay{
+    background:
+        radial-gradient(900px 600px at 0% 0%,#d9d2ff,transparent 60%),
+        radial-gradient(800px 600px at 100% 10%,#cdf3e8,transparent 60%),
+        radial-gradient(900px 700px at 60% 112%,#ffe3cf,transparent 60%),#f6f5ff!important;
+}
+.login-card{background:rgba(255,255,255,.92)!important;border-radius:28px!important;border:1px solid var(--ln);box-shadow:var(--shadow)!important;}
+.login-card h1{font-family:'Unbounded','Golos Text',sans-serif;font-weight:800;color:var(--ink)!important;letter-spacing:-.5px;}
+.login-card h1::before{
+    content:'Т';display:grid;place-items:center;width:58px;height:58px;margin:0 auto 12px;border-radius:19px;color:#fff;font-size:28px;
+    background:linear-gradient(135deg,var(--brand),var(--mint));box-shadow:0 12px 26px rgba(91,75,219,.38);
+}
+.lang-seg-login{display:flex;width:max-content;margin:0 auto 12px;}
+.login-field label{color:var(--ink-2);font-weight:700;}
+.login-field input{border:1.5px solid var(--ln)!important;border-radius:14px!important;background:var(--soft);}
+.login-field input:focus{outline:none;border-color:var(--brand)!important;background:#fff;box-shadow:0 0 0 4px rgba(91,75,219,.14);}
+.login-submit-btn{background:linear-gradient(135deg,var(--brand),var(--brand-2))!important;color:#fff!important;border-radius:14px!important;font-weight:800;box-shadow:0 10px 24px rgba(91,75,219,.38);}
+.login-submit-btn:hover{filter:brightness(1.07);}
+
+body.dark-mode #osTitlebar{background:#202c33;border-color:#33434d;}
+body.dark-mode .os-title b{color:#e9edef;}
+@media (max-width:850px){
+    .pflow-step:not(:last-child){margin-right:0;}
+    .pflow-step:not(:last-child)::after{display:none;}
+    #osTitlebar #fileFilters{margin:0;width:100%;overflow-x:auto;flex-wrap:nowrap;}
+    .top-right{margin-left:auto;}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 </style>
 </head>
 
@@ -1579,6 +1807,7 @@ body.dark-mode .file-filters.wa-pills .filter-btn.active{background:#0a332c !imp
 
 <div id="loginScreenOverlay" style="display: none;">
     <div class="login-card">
+        <div class="lang-seg lang-seg-login no-i18n"><button type="button" data-lang="ky" onclick="setTakrirLang('ky')">Кыргызча</button><button type="button" data-lang="ru" onclick="setTakrirLang('ru')">Русский</button></div>
         <h1>Ас-Сафа</h1>
         <div class="login-field" style="margin-top:16px;">
             <label for="loginFileNumberInput">Файл №</label>
@@ -1595,6 +1824,10 @@ body.dark-mode .file-filters.wa-pills .filter-btn.active{background:#0a332c !imp
 </div>
 
 <div id="qrSectionWrapper" style="display: flex;">
+  <div id="osTitlebar">
+    <div class="os-title no-i18n"><span class="os-logo"></span><b>Такрир</b><span id="roleChip" class="role-chip" style="display:none"></span></div>
+    <div class="top-right"><div class="lang-seg no-i18n"><button type="button" data-lang="ky" onclick="setTakrirLang('ky')">KY</button><button type="button" data-lang="ru" onclick="setTakrirLang('ru')">RU</button></div></div>
+  </div>
   <div id="app">
     <div class="app-shell" id="appShell">
 
@@ -1789,6 +2022,8 @@ body.dark-mode .file-filters.wa-pills .filter-btn.active{background:#0a332c !imp
 
 <!-- MORE MENU -->
 <div id="moreMenu" class="more-menu">
+    <div class="lang-head no-i18n">🌐 Тил / Язык</div>
+    <div class="lang-seg no-i18n"><button type="button" data-lang="ky" onclick="setTakrirLang('ky')">Кыргызча</button><button type="button" data-lang="ru" onclick="setTakrirLang('ru')">Русский</button></div>
     <button id="menuSettingsBtn" onclick="openSettings()" style="display: block;">⚙️ Настройка (Пароль / Тема)</button>
     <button onclick="pullAllDataFromCloud(true); renderCurrentView(); closeMoreMenu();">🔄 Жаңыртуу</button>
     <button onclick="logoutFromTakrir()">🚪 Чыгуу</button>
@@ -2129,6 +2364,7 @@ function isAdminRole() {
 }
 
 function getAllowedTabsForCurrentContext() {
+    if (currentAuthRole === 'closer') return ['project'];
     const admin = isAdminRole();
     if (!admin) {
         return ['oplata', 'project'];
@@ -2147,7 +2383,8 @@ function applyRolePermissions() {
     if (!admin) {
         curatorMode = 'assafa';
         localStorage.setItem('takrir_curator_mode_v3', 'assafa');
-        if (!['oplata', 'project'].includes(fileFilter)) fileFilter = 'oplata';
+        if (currentAuthRole === 'closer') fileFilter = 'project';
+        else if (!['oplata', 'project'].includes(fileFilter)) fileFilter = 'oplata';
     }
     const curSel = document.getElementById('curatorSelect');
     if (curSel) {
@@ -2213,8 +2450,8 @@ async function submitLoginForm() {
     if (errEl) errEl.style.display = 'none';
 
     const normVal = inputVal.toLowerCase();
-    if (normVal === '12451245' || normVal === '12461246') {
-        const role = normVal === '12451245' ? 'admin' : 'user';
+    if (normVal === '12451245' || normVal === '12461246' || normVal === '12471247') {
+        const role = normVal === '12451245' ? 'admin' : (normVal === '12461246' ? 'user' : 'closer');
         currentAuthRole = role;
         try {
             localStorage.setItem('takrir_auth_role', role);
@@ -2225,13 +2462,13 @@ async function submitLoginForm() {
         if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
         document.getElementById('loginScreenOverlay').style.display = 'none';
         document.getElementById('qrSectionWrapper').style.display = 'flex';
-        if (role === 'user') {
+        if (role === 'user' || role === 'closer') {
             curatorMode = 'assafa';
-            fileFilter = 'oplata';
+            fileFilter = role === 'closer' ? 'project' : 'oplata';
         }
         applyRolePermissions();
-        setCuratorMode(role === 'user' ? 'assafa' : curatorMode);
-        setFileFilter(role === 'user' ? 'oplata' : fileFilter);
+        setCuratorMode(role !== 'admin' ? 'assafa' : curatorMode);
+        setFileFilter(role === 'closer' ? 'project' : (role === 'user' ? 'oplata' : fileFilter));
         startCloudRealtimeSync();
         ensureGlobalTemplateSyncedToFirebase();
         return;
@@ -5314,6 +5551,7 @@ function createNewProjectFromModal() {
         projectNumber: projNum,
         defaultAmount: hasGlobalAmt ? String(globalAmt) : '',
         date: new Date().toLocaleString('ky-KG'),
+        steps: existingIdx >= 0 ? (projects[existingIdx].steps || {}) : {},
         items
     };
     if (existingIdx >= 0) projects[existingIdx] = projObj;
@@ -5431,6 +5669,8 @@ function renderProjectSidebar() {
                     <div class="chat-time">${(p.items || []).length} бала</div>
                 </div>
                 <div class="chat-preview">${escapeHTML(p.date || '')}</div>
+                <div class="pstep-row">${projectStepsBadge(p)}</div>
+                ${projectProgressBar(p)}
             </div>
             ${isAdminRole() ? `<div class="row-right-controls">
                 <button type="button" class="row-circle-check ${checked ? 'checked' : ''}" onclick="event.stopPropagation();toggleProjectSelection('${escapeAttr(idStr)}')">${checked ? '✓' : ''}</button>
@@ -5596,10 +5836,12 @@ function renderProjectWorkspace() {
                 : `<span class="amount-cell">${it.amount ? formatMoney(it.amount) + ' сом' : '—'}</span>`}
         </td>
         <td>${escapeHTML(curatorName || '—')}</td>
+        <td class="vid-cell"><button type="button" class="vid-btn ${it.video ? 'on' : ''}" title="${escapeAttr(it.video || 'Видео белгиленген жок')}" ${(admin && !(currentProj.steps || {}).closed) ? `onclick="toggleChildVideo('${escapeAttr(String(currentProj.id))}',${origIdx})"` : 'disabled'}>${it.video ? '✓' : '🎥'}</button></td>
     </tr>`).join('');
 
     area.innerHTML = `<div class="workspace-card">
         ${tplStatusBanner}
+        ${buildProjectStepsPanel(currentProj)}
         <div class="workspace-toolbar">
             <div class="workspace-toolbar-left" style="flex-wrap:wrap;align-items:center;">
                 ${admin ? `<button type="button" class="ws-btn green" onclick="openNewProjectModal()">＋ Жаңы проект</button>` : ''}
@@ -5642,6 +5884,7 @@ function renderProjectWorkspace() {
                         <th>Surname</th>
                         <th>Amount</th>
                         <th>Куратор</th>
+                        <th style="text-align:center">🎥 Видео</th>
                     </tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
@@ -7471,7 +7714,7 @@ document.addEventListener("DOMContentLoaded", async function() {
     let savedRole = null;
     try { savedRole = localStorage.getItem('takrir_auth_role') || sessionStorage.getItem('takrir_auth_role'); } catch (e) {}
     pushAppHistoryGuard();
-    if (savedRole === 'admin' || savedRole === 'user') {
+    if (savedRole === 'admin' || savedRole === 'user' || savedRole === 'closer') {
         currentAuthRole = savedRole;
         document.getElementById('loginScreenOverlay').style.display = 'none';
         document.getElementById('qrSectionWrapper').style.display = 'flex';
@@ -7499,6 +7742,382 @@ document.addEventListener("DOMContentLoaded", async function() {
             }
         });
     }
+});
+
+/* =====================================================================
+   ПРОЕКТТИН ЖҮРҮШҮ: акча → видео (ар бир бала) → текшерип жабуу
+   Ролдор: админ (12451245) • колдонуучу (12461246) • жабуучу (12471247)
+   ===================================================================== */
+function isCloserRole() { return currentAuthRole === 'closer'; }
+const PROJECT_STEPS = [
+    { k: 'money',  cls: 's-money',  icon: '💸', t: 'Акча которулду' },
+    { k: 'video',  cls: 's-video',  icon: '🎥', t: 'Видео алынды' },
+    { k: 'closed', cls: 's-closed', icon: '🔒', t: 'Проект жабылды' }
+];
+function projectStepStamp() {
+    return new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function projectVideoStats(p) {
+    const items = (p && p.items) || [];
+    return { done: items.filter(i => i && i.video).length, total: items.length };
+}
+function projectProgressPct(p) {
+    const s = (p && p.steps) || {};
+    const v = projectVideoStats(p);
+    const vp = v.total ? v.done / v.total : 0;
+    return Math.round(((s.money ? 1 : 0) + vp + (s.closed ? 1 : 0)) / 3 * 100);
+}
+function projectStepsBadge(p) {
+    const s = (p && p.steps) || {};
+    if (s.closed) return '<span class="pstep-chip closed">🔒 Проект жабылды</span>';
+    const v = projectVideoStats(p);
+    let out = '';
+    if (s.money) out += '<span class="pstep-chip money">💸 Акча которулду</span>';
+    if (v.done > 0) out += `<span class="pstep-chip video">🎥 ${v.done}/${v.total}</span>`;
+    return out || '<span class="pstep-chip none">⏳ Күтүүдө</span>';
+}
+function projectProgressBar(p) {
+    const closed = !!((p && p.steps) || {}).closed;
+    return `<div class="pbar ${closed ? 'done' : ''}"><i style="width:${projectProgressPct(p)}%"></i></div>`;
+}
+function buildProjectStepsPanel(p) {
+    if (!p) return '';
+    const s = p.steps || {};
+    const admin = isAdminRole();
+    const closer = isCloserRole();
+    const v = projectVideoStats(p);
+    const allVideo = v.total > 0 && v.done === v.total;
+    const idAttr = escapeAttr(String(p.id));
+    const mk = (st, sub, done, locked, onclick) => `<button type="button" class="pflow-step ${st.cls} ${done ? 'done' : ''} ${locked ? 'locked' : ''}" ${onclick ? `onclick="${onclick}"` : 'disabled'}>
+            <span class="pflow-ico">${st.icon}</span>
+            <span class="pflow-txt"><b>${st.t}</b><small>${sub}</small></span>
+            <span class="pflow-check">${done ? '✓' : ''}</span>
+        </button>`;
+    const money = mk(PROJECT_STEPS[0],
+        s.money ? escapeHTML(String(s.money)) : (admin ? 'Басып белгилеңиз' : 'Күтүлүүдө'),
+        !!s.money, false, (admin && !s.closed) ? `toggleProjectStep('${idAttr}','money')` : '');
+    const video = mk(PROJECT_STEPS[1],
+        `<span class="pflow-count">${v.done}/${v.total}</span> бала • ${allVideo ? 'баары даяр' : (admin ? 'тизмеден белгилеңиз' : 'күтүлүүдө')}`,
+        allVideo, false, (admin && !s.closed) ? `markAllProjectVideos('${idAttr}')` : '');
+    const ready = !!s.money && allVideo;
+    const closed = mk(PROJECT_STEPS[2],
+        s.closed ? escapeHTML(String(s.closed)) : (closer ? (ready ? 'Текшерип туруп басыңыз' : 'Адегенде акча жана видео') : 'Текшерүүчү жабат'),
+        !!s.closed, !s.closed && !ready, closer ? `toggleProjectStep('${idAttr}','closed')` : '');
+    return `<div class="pflow ${s.closed ? 'is-closed' : ''}">
+        <div class="pflow-head"><b>Проекттин жүрүшү</b>${projectStepsBadge(p)}</div>
+        <div class="pflow-steps">${money}${video}${closed}</div>
+    </div>`;
+}
+function __rerenderProjectKeepScroll() {
+    const read = () => ['messageArea'].map(id => document.getElementById(id)).concat(Array.from(document.querySelectorAll('.excel-grid-scroll')));
+    const tops = read().map(e => e ? e.scrollTop : 0);
+    renderProjectSidebar();
+    renderProjectWorkspace();
+    read().forEach((e, i) => { if (e) e.scrollTop = tops[i] || 0; });
+}
+function __projectById(arr, projId) { return arr.find(x => String(x.id) === String(projId)); }
+function __syncVideoStep(p) {
+    p.steps = p.steps || {};
+    const v = projectVideoStats(p);
+    if (v.total > 0 && v.done === v.total) { if (!p.steps.video) p.steps.video = projectStepStamp(); }
+    else delete p.steps.video;
+}
+function toggleProjectStep(projId, key) {
+    const arr = getSavedProjects(curatorMode);
+    const p = __projectById(arr, projId);
+    if (!p) return;
+    p.steps = p.steps || {};
+    const s = p.steps;
+    if (key === 'closed') {
+        if (!isCloserRole()) { showToast('⛔ Проектти жабууга сизде уруксат жок.'); return; }
+        if (s.closed) {
+            delete s.closed;
+        } else {
+            const v = projectVideoStats(p);
+            if (!s.money || !v.total || v.done < v.total) {
+                showToast('⚠️ Жабуу үчүн акча которулушу жана бардык балдарга видео белгилениши керек.');
+                return;
+            }
+            s.closed = projectStepStamp();
+        }
+    } else if (key === 'money') {
+        if (!isAdminRole()) return;
+        if (s.closed) { showToast('🔒 Проект жабылган. Өзгөртүү үчүн текшерүүчү ачышы керек.'); return; }
+        if (s.money) delete s.money; else s.money = projectStepStamp();
+    } else return;
+    saveSavedProjects(arr, curatorMode);
+    __rerenderProjectKeepScroll();
+    showToast(s[key] ? `✅ ${PROJECT_STEPS.find(x => x.k === key).t}` : '↩️ Белги алынды');
+}
+function toggleChildVideo(projId, idx) {
+    if (!isAdminRole()) return;
+    const arr = getSavedProjects(curatorMode);
+    const p = __projectById(arr, projId);
+    if (!p || !p.items || !p.items[idx]) return;
+    if ((p.steps || {}).closed) { showToast('🔒 Проект жабылган. Өзгөртүү үчүн текшерүүчү ачышы керек.'); return; }
+    const it = p.items[idx];
+    if (it.video) delete it.video; else it.video = projectStepStamp();
+    __syncVideoStep(p);
+    saveSavedProjects(arr, curatorMode);
+    __rerenderProjectKeepScroll();
+}
+async function markAllProjectVideos(projId) {
+    if (!isAdminRole()) return;
+    const arr = getSavedProjects(curatorMode);
+    const p = __projectById(arr, projId);
+    if (!p || !(p.items || []).length) return;
+    if ((p.steps || {}).closed) { showToast('🔒 Проект жабылган.'); return; }
+    const v = projectVideoStats(p);
+    const all = v.done === v.total;
+    const ok = await showInPageConfirm(all ? 'Бардык балдардын видео белгилерин алып салабызбы?' : `Калган ${v.total - v.done} баланы тең «видео алынды» деп белгилейбизби?`, '🎥 Видео');
+    if (!ok) return;
+    const stamp = projectStepStamp();
+    p.items.forEach(it => { if (all) delete it.video; else if (!it.video) it.video = stamp; });
+    __syncVideoStep(p);
+    saveSavedProjects(arr, curatorMode);
+    __rerenderProjectKeepScroll();
+}
+
+/* =====================================================================
+   ЖОГОРКУ ПАНЕЛЬ: табдар, жыл, куратор, тил, меню бир жерде
+   ===================================================================== */
+function buildTakrirTopbar() {
+    const bar = document.getElementById('osTitlebar');
+    if (!bar || bar.dataset.built) return;
+    bar.dataset.built = '1';
+    const tabs = document.getElementById('fileFilters');
+    const year = document.getElementById('userYear');
+    const yearMenu = document.getElementById('yearMenu');
+    const cur = document.getElementById('curatorSelect');
+    const actions = document.querySelector('.sidebar-header .header-actions');
+    const right = bar.querySelector('.top-right');
+    const wrap = document.createElement('div');
+    wrap.className = 'year-wrap';
+    if (year) wrap.appendChild(year);
+    if (yearMenu) wrap.appendChild(yearMenu);
+    right.insertBefore(wrap, right.firstChild);
+    if (cur) right.insertBefore(cur, right.querySelector('.lang-seg'));
+    if (actions) right.appendChild(actions);
+    if (tabs) bar.insertBefore(tabs, right);
+    const side = document.querySelector('.sidebar');
+    if (side && !document.getElementById('panelTitle')) {
+        const t = document.createElement('div');
+        t.id = 'panelTitle';
+        side.insertBefore(t, side.firstChild);
+    }
+}
+function updateTakrirBreadcrumb() {
+    const titles = {
+        project: ['Проекттер', 'Проект номерин тандаңыз'],
+        excel: ['Excel', 'Кварталдар боюнча файлдар'],
+        vedomost: ['Ведомость', 'Кураторлор боюнча'],
+        oplata: ['Оплата', 'Төлөмдөр'],
+        pdf2excel: ['PDF → Excel', 'Которуу'],
+        pdf_match: ['Окшоштор', 'Салыштыруу']
+    };
+    const pt = document.getElementById('panelTitle');
+    if (pt) {
+        const tt = titles[fileFilter] || ['Такрир', ''];
+        let org = '';
+        try { org = getOrgLabel(curatorMode); } catch (e) {}
+        pt.innerHTML = `${escapeHTML(tt[0])}<small>${escapeHTML(org)} • ${escapeHTML(String(takrirYear))}${tt[1] ? ' • ' + escapeHTML(tt[1]) : ''}</small>`;
+    }
+    const rc = document.getElementById('roleChip');
+    if (rc) {
+        const names = { admin: 'Админ', user: 'Колдонуучу', closer: 'Текшерүүчү' };
+        rc.textContent = names[currentAuthRole] || '';
+        rc.className = 'role-chip ' + (currentAuthRole || '');
+        rc.style.display = currentAuthRole ? '' : 'none';
+    }
+}
+buildTakrirTopbar();
+
+(function wrapRender() {
+    const orig = renderCurrentView;
+    renderCurrentView = function () {
+        const r = orig.apply(this, arguments);
+        try { updateTakrirBreadcrumb(); } catch (e) {}
+        return r;
+    };
+})();
+
+/* =====================================================================
+   ТИЛ: Кыргызча ⇄ Русский (толук которуу катмары)
+   ===================================================================== */
+const I18N_PHRASES = {
+ 'жаңы проект түзүү үчүн':'Чтобы создать новый проект','жаңы проект түзүү':'Создать новый проект','жаңы проект кошуу':'Добавить проект','жаңы проект':'Новый проект',
+ 'түзүү жана ачуу':'Создать и открыть','жокко чыгаруу':'Отмена','проект номерин жазыңыз':'Введите номер проекта','проект номери':'Номер проекта',
+ 'файл номерин жазыңыз':'Введите номер файла','файл номерлерин табуу':'Поиск номеров файлов','файл номерлери':'Номера файлов','файл номери':'Номер файла',
+ 'баланын атын жазыңыз':'Введите имя ребёнка','баланын аты':'Имя ребёнка','алуучунун аты-жөнүн жазыңыз':'Введите ФИО получателя','алуучунун аты':'Имя получателя',
+ 'издөө түрү':'Тип поиска','жылды тандаңыз':'Выберите год','жалпы ведомость':'Общая ведомость','куратор жок':'без куратора','толтурула элек саптар':'Незаполненные строки',
+ 'азырынча бул бөлүмдө проект жок':'В этом разделе пока нет проектов','азырынча ведомость excel жүктөлө элек':'Excel-ведомость ещё не загружена','сакталган проекттер':'Сохранённые проекты',
+ 'жалпы сумма':'Общая сумма','баарын өчүрүү':'Удалить всё','баарын көрсөтүү':'Показать все','арабча excel жүктөө':'Загрузить арабский Excel','арабча excel жүктөлө элек':'Арабский Excel не загружен',
+ 'туура келбегендер':'Несовпавшие','туура келген окшоштор':'Найденные совпадения','туура эмес':'Неверный','бир аз күтө туруңуз':'Подождите немного',
+ 'бир же бир нече':'Один или несколько','бир же бир канча':'Один или несколько','катары менен':'подряд','сол жактын астындагы':'слева внизу',
+ 'уруксаты жабык':'доступ закрыт','туташкан жок':'не подключено','жүктөлө элек':'ещё не загружен','жүктөлгөн жок':'не загружен','окулган жок':'не прочитан',
+ 'маалымат табылган жок':'Данные не найдены','маалымат жок':'Нет данных','табылган жок':'не найдено','кайра жүктөө':'Перезагрузить','күндүзгү режим':'Дневной режим','түнкү режим':'Ночной режим',
+ 'номерлерди көчүрүү':'Копировать номера','номерлерди жазыңыз':'Введите номера','проект кылып сактоо':'Сохранить как проект','счетторду текшерүү':'Проверка счетов',
+ 'акча которулду':'Деньги переведены','видео алынды':'Видео снято','проект жабылды':'Проект закрыт','проекттин жүрүшү':'Ход проекта','күтүүдө':'В ожидании','күтүлүүдө':'Ожидается',
+ 'басып белгилеңиз':'Нажмите, чтобы отметить','адегенде акча жана видео':'Сначала деньги и видео','белги алынды':'Отметка снята',
+ 'жабуу үчүн адегенде акча которулуп, видео алынышы керек':'Для закрытия сначала нужно перевести деньги и снять видео',
+ 'жаңыртуу':'Обновить','чыгуу':'Выйти','тил':'Язык'
+};
+const I18N_WORDS = {
+ 'абдулла':'Абдулла','автоматтык':'автоматически','адегенде':'сначала','азырынча':'пока','акча':'деньги','алгандар':'получившие','алуу':'получение','алуучу':'получатель','алуучунун':'получателя',
+ 'алынат':'берутся','алынган':'взятые','алынууда':'загружаются','алып':'взяв','аны':'его','арабча':'арабский','арапча':'арабский','артка':'назад','аты':'имя','атасы':'отец','апасы':'мать',
+ 'аягындагы':'в конце','ачуу':'открыть','ачылат':'откроется','ачылды':'открыт','ачылууда':'открывается','ачасызбы':'открыть','баары':'все','баарын':'все','баарына':'всем',
+ 'база':'база','базаны':'базу','базасы':'база','базасын':'базу','базасына':'базу','базасынан':'базы','бала':'детей','балага':'ребёнку','баланын':'ребёнка','балдар':'дети','балдарды':'детей','балдардын':'детей',
+ 'банктык':'банковский','бар':'есть','бардык':'все','баскычын':'кнопку','басыңыз':'нажмите','басып':'нажав','башка':'другой','башкаларга':'другим','башында':'в начале','бир':'один',
+ 'болгон':'бывший','болот':'будет','болсо':'если','болуп':'в виде','бош':'пусто','боюнча':'по','бул':'этот','бүгүнкү':'сегодняшний','бөлүм':'раздел','бөлүмдө':'в разделе','бөлүмдөрүнө':'в разделы','бөлүмүндө':'в разделе','бөлүмүнө':'в раздел','бөлүмүнөн':'из раздела',
+ 'гана':'только','дагы':'ещё','дал':'точно','дароо':'сразу','демейки':'по умолчанию','жабуу':'закрыть','жабык':'закрыт','жазганда':'при вводе','жазуу':'записей','жазып':'вводя','жазыңыз':'введите',
+ 'жактан':'сторон','жакшы':'хорошо','жалпы':'общий','жана':'и','жаңы':'новый','жаңыланат':'обновятся','жаңыртуу':'обновить','жогорудагы':'вышеуказанные','жогорудан':'сверху','жок':'нет','жокко':'отмена',
+ 'жолу':'раз','жыйынтык':'итог','жыл':'год','жылды':'год','жылдырып':'сдвигая','жүктөлгөн':'загруженные','жүктөлдү':'загружено','жүктөлүүдө':'загружается','жүктөлө':'загружен','жүктөп':'загрузив',
+ 'жүктөсөңүз':'если загрузите','жүктөңүз':'загрузите','жүктөө':'загрузка','жөнү':'отчество','жөнүн':'отчество','жөнөтө':'отправить','закат':'Закат','издеңиз':'ищите','изделүүдө':'идёт поиск','издөө':'поиск',
+ 'ийгиликтүү':'успешно','каалаган':'любой','кааласаңыз':'по желанию','кайра':'заново','кайсы':'какой','кайталанган':'повторяющийся','калат':'остаётся','калтырсаңыз':'оставите','канча':'сколько','ката':'ошибка','катасы':'ошибка',
+ 'кетти':'произошла','келбегендер':'несовпавшие','келген':'пришедший','келди':'совпало','келүү':'совпадение','керек':'нужно','киргизгенде':'при вводе','киргизилген':'введён','киргизүү':'ввод','кирүү':'вход',
+ 'китепканасы':'библиотека','код':'код','коду':'код','кол':'ручной','которулган':'переведённые','кошулду':'добавлено','кошулуп':'добавляя','кошуу':'добавить','коюлган':'установленный','коюлду':'установлено','коюу':'установка',
+ 'кулпулайсызбы':'заблокировать','кулпуланган':'заблокирован','кулпуланды':'заблокирован','кулпулоо':'блокировка','кулпуну':'замок','кулпусу':'замок','кулпусун':'замок',
+ 'куратор':'куратор','куратордун':'куратора','куратору':'куратор','кылуу':'делать','кылып':'сделав','күн':'день','күндүзгү':'дневной','күтө':'ждать','көрсөтүлдү':'показано','көрсөтүү':'показать','көрүңүз':'смотрите','көрүүгө':'для просмотра',
+ 'көчүрүлдү':'скопировано','көчүрүлүүдө':'копируется','көчүрүлөт':'копируется','көчүрүү':'копировать','көчүрүүдө':'при копировании',
+ 'кварталга':'в квартал','кварталдагы':'квартальный','кварталдан':'из квартала','кварталдар':'кварталы','кварталдардан':'из кварталов','кварталды':'квартал','кварталдык':'квартальный','кварталдын':'квартала',
+ 'маалымат':'данные','маалыматтар':'данные','маалыматтарды':'данные','маалыматтары':'данные','маанилерин':'значения','мамыча':'столбец','мамычаны':'столбец','мамычанын':'столбца','мамычасы':'столбец',
+ 'менен':'с','мисалы':'например','мүмкүн':'можно','нече':'несколько','нечени':'несколько','номери':'номер','номерин':'номер','номерлер':'номера','номерлерди':'номера','номерлери':'номера','номерлерин':'номера',
+ 'окулган':'прочитан','окулуп':'прочитан','окулууда':'читается','окуу':'чтение','окшоштор':'похожие','ооба':'да','оңдоо':'правка','оңдосо':'исправить','оңдосоңуз':'исправить',
+ 'паролсуз':'без пароля','паролу':'пароль','паролун':'пароль','сакталган':'сохранённые','сакталды':'сохранено','сактоо':'сохранить','салуу':'вставка','салыштыруу':'сравнение','салыштырылды':'сравнено','саны':'количество',
+ 'сап':'строка','саптан':'строки','саптар':'строки','саптарды':'строки','саптарын':'строки','сабын':'строку','суммасы':'сумма','суммасын':'сумму','счеттор':'счета','счетторду':'счета',
+ 'таанылган':'распознан','табуу':'поиск','табылган':'найдено','табылды':'найдено','табыңыз':'найдите','тазалайсызбы':'очистить','тазаланды':'очищено','тазалоо':'очистка',
+ 'тандалган':'выбранные','тандалды':'выбрано','тандап':'выбрав','тандаңыз':'выберите','тармак':'сеть','тизме':'список','тизмени':'список','тизмеси':'список','тизмесин':'список','толук':'полностью',
+ 'туруктуу':'постоянный','туруңуз':'подождите','туташкан':'подключён','туура':'правильный','түз':'прямо','түзүлдү':'создан','түзүңүз':'создайте','түзүү':'создать','түнкү':'ночной','түрү':'тип','түшүрүлдү':'выгружено','түшөт':'выгружается',
+ 'төлөмдү':'платёж','төлөмдөр':'платежи','төлөмдөрдү':'платежи','төмөнкү':'нижняя','улантасызбы':'продолжить','учурдагы':'текущие','уруксаты':'доступ','уюм':'организация','уюмду':'организацию',
+ 'файл':'файл','файлдан':'из файла','файлдар':'файлы','файлдарды':'файлы','файлды':'файл','файлы':'файл','файлын':'файл','файлынан':'из файла','файлында':'в файле','фильтри':'фильтр','форматы':'формат','форматындагы':'формата',
+ 'чыгарат':'выводит','чыгаруу':'вывод','чыгат':'выходит','чыгуу':'выход','шаблондо':'в шаблоне','шифрленген':'зашифрованный','шифрленип':'зашифровано','шифрлөө':'шифрование',
+ 'ырастоо':'подтверждение','эгер':'если','экен':'оказался','эки':'два','элек':'ещё не','эмес':'не','эми':'теперь','эсептер':'расчёты','үлгү':'образец','үчүн':'для',
+ 'өзгөрбөйт':'не изменится','өзгөртүү':'изменить','өзүнүн':'свой','өчүрүлгөн':'удалён','өчүрүлдү':'удалено','өчүрүлсүнбү':'удалить','өчүрүү':'удалить','өчүрөсүзбү':'удалить','системасы':'система',
+ 'проекттер':'проекты','проектто':'в проекте','ведомостту':'ведомость','ведомосту':'ведомость','ведомостторунда':'в ведомостях','эски':'старый','жакшы':'хорошо','ыңгайлуу':'удобно','тастыктаган':'подтверждено'
+};
+Object.assign(I18N_PHRASES, {
+ 'текшерип туруп басыңыз':'Проверьте и нажмите','тизмеден белгилеңиз':'отметьте в списке','текшерүүчү жабат':'Закрывает проверяющий','баары даяр':'всё готово',
+ 'проектти жабууга сизде уруксат жок':'У вас нет прав закрывать проект','проект номерин тандаңыз':'Выберите номер проекта','кварталдар боюнча файлдар':'Файлы по кварталам',
+ 'кураторлор боюнча':'По кураторам','бардык балдарга видео белгилениши керек':'для всех детей должно быть отмечено видео','видео белгиленген жок':'видео не отмечено'
+});
+Object.assign(I18N_WORDS, {'даяр':'готово','тизмеден':'из списка','белгилеңиз':'отметьте','текшерип':'проверив','текшерүүчү':'проверяющий','колдонуучу':'пользователь','калган':'оставшихся','тең':'всех','деп':'как','белгилейбизби':'отметить','салабызбы':'снять','уруксат':'разрешение','сизде':'у вас','проектти':'проект','жабууга':'закрывать','белгиленген':'отмечено','белгилениши':'отмечено','которулушу':'перевод','бардык':'все','балдарга':'детям','алып':'убрать','которулду':'переведены','видео':'видео'});
+const I18N_SKIP = 'script,style,textarea,input,[contenteditable],.no-i18n,.ved-editable-cell,.ved-editable-header';
+const __i18n = { lang: 'ky', obs: null, rx: null, txt: new WeakMap(), busy: false };
+(function buildI18n() {
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const keys = Object.keys(I18N_PHRASES).sort((a, b) => b.length - a.length).map(esc);
+    __i18n.rx = new RegExp('(?<![\\p{L}\\p{N}])(?:' + keys.join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
+})();
+function __i18nCase(src, out) {
+    if (src.length > 1 && src === src.toUpperCase() && src !== src.toLowerCase()) return out.toUpperCase();
+    if (src[0] !== src[0].toLowerCase()) return out.charAt(0).toUpperCase() + out.slice(1);
+    return out;
+}
+function trKy2Ru(str) {
+    if (!str || !/[А-Яа-яЁёӨөҮүҢң]/.test(str)) return str;
+    let out = str.replace(__i18n.rx, m => __i18nCase(m, I18N_PHRASES[m.toLowerCase()] || m));
+    out = out.replace(/[\p{L}]+/gu, w => {
+        const r = I18N_WORDS[w.toLowerCase()];
+        return r ? __i18nCase(w, r) : w;
+    });
+    return out;
+}
+function __i18nSkipNode(node) {
+    const p = node.parentElement;
+    if (!p) return true;
+    if (p.closest(I18N_SKIP)) return true;
+    const td = p.closest('td');
+    if (td && td.closest('tbody') && !td.querySelector('button')) return true;
+    return false;
+}
+function __i18nText(node) {
+    const rec = __i18n.txt.get(node);
+    if (rec && node.nodeValue === rec.t) return;
+    if (!/[А-Яа-яЁёӨөҮүҢң]/.test(node.nodeValue) || __i18nSkipNode(node)) return;
+    const t = trKy2Ru(node.nodeValue);
+    if (t === node.nodeValue) return;
+    __i18n.txt.set(node, { o: node.nodeValue, t });
+    node.nodeValue = t;
+}
+function __i18nAttrs(el) {
+    ['placeholder', 'title'].forEach(a => {
+        if (!el.hasAttribute || !el.hasAttribute(a)) return;
+        const v = el.getAttribute(a);
+        if (el.dataset['i18n' + a] === v) return;
+        const t = trKy2Ru(v);
+        if (t !== v) {
+            el.dataset['i18no' + a] = v;
+            el.dataset['i18n' + a] = t;
+            el.setAttribute(a, t);
+        }
+    });
+}
+function __i18nTree(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { __i18nText(root); return; }
+    if (root.nodeType !== 1) return;
+    if (root.matches && root.matches(I18N_SKIP)) return;
+    __i18nAttrs(root);
+    root.querySelectorAll && root.querySelectorAll('[placeholder],[title]').forEach(__i18nAttrs);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) __i18nText(n);
+}
+function __i18nRestore() {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+        const rec = __i18n.txt.get(n);
+        if (rec && n.nodeValue === rec.t) { n.nodeValue = rec.o; __i18n.txt.delete(n); }
+    }
+    document.querySelectorAll('[data-i18nplaceholder],[data-i18ntitle]').forEach(el => {
+        ['placeholder', 'title'].forEach(a => {
+            const o = el.dataset['i18no' + a];
+            if (o !== undefined && el.getAttribute(a) === el.dataset['i18n' + a]) el.setAttribute(a, o);
+            delete el.dataset['i18no' + a]; delete el.dataset['i18n' + a];
+        });
+    });
+}
+function __i18nStart() {
+    if (__i18n.obs) return;
+    __i18nTree(document.body);
+    __i18n.obs = new MutationObserver(muts => {
+        if (__i18n.busy) return;
+        __i18n.busy = true;
+        try {
+            for (const m of muts) {
+                if (m.type === 'childList') m.addedNodes.forEach(__i18nTree);
+                else if (m.type === 'characterData') __i18nText(m.target);
+                else if (m.type === 'attributes') __i18nAttrs(m.target);
+            }
+        } finally { __i18n.busy = false; }
+    });
+    __i18n.obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title'] });
+}
+function __i18nStop() {
+    if (__i18n.obs) { __i18n.obs.disconnect(); __i18n.obs = null; }
+    __i18nRestore();
+}
+function setTakrirLang(lang) {
+    lang = lang === 'ru' ? 'ru' : 'ky';
+    __i18n.lang = lang;
+    try { localStorage.setItem('takrir_lang', lang); } catch (e) {}
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+    if (lang === 'ru') __i18nStart(); else __i18nStop();
+}
+(function wrapDialogs() {
+    ['alert', 'confirm', 'prompt'].forEach(fn => {
+        const orig = window[fn];
+        window[fn] = function (msg, ...rest) {
+            return orig.call(window, __i18n.lang === 'ru' ? trKy2Ru(String(msg)) : msg, ...rest);
+        };
+    });
+})();
+document.addEventListener('DOMContentLoaded', () => {
+    let l = 'ky';
+    try { l = localStorage.getItem('takrir_lang') || 'ky'; } catch (e) {}
+    setTimeout(() => { setTakrirLang(l); updateTakrirBreadcrumb(); }, 350);
 });
 </script>
 
